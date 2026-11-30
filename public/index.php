@@ -129,6 +129,28 @@ function kv_route(string $path, int $page): void
     kv_footer();
 }
 
+/** トップのお知らせ欄。kv_data/news.json が無ければ何も出さない。 */
+function kv_news_html(): string
+{
+    $f = KV_DATA . '/news.json';
+    $n = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+    if (!$n) { return ''; }
+    usort($n, fn($a, $b) => strcmp((string)($b['date'] ?? ''), (string)($a['date'] ?? '')));
+    $h = '<section class="news" style="margin:18px 0;padding:16px 18px;border:1px solid #e3e9ec;border-radius:14px;background:#fff">'
+       . '<h2 style="margin:0 0 10px;font-size:18px">お知らせ</h2><div style="display:flex;flex-direction:column;gap:10px">';
+    foreach (array_slice($n, 0, 5) as $x) {
+        $d = strtotime((string)($x['date'] ?? '')) ?: time();
+        $t = kv_e((string)($x['title'] ?? ''));
+        $u = (string)($x['url'] ?? '');
+        $h .= '<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid #eef2f4">'
+            . '<span style="flex:0 0 auto;font-size:13px;color:#52636b;background:#f2fbf9;border:1px solid #cfe8e3;border-radius:8px;padding:2px 8px">' . date('Y年n月j日', $d) . '</span>'
+            . '<div style="flex:1 1 260px;min-width:0"><b style="display:block">' . ($u !== '' ? '<a href="' . kv_e($u) . '">' . $t . '</a>' : $t) . '</b>'
+            . (!empty($x['body']) ? '<span style="display:block;font-size:14px;color:#33424a;line-height:1.75">' . kv_e((string)$x['body']) . '</span>' : '')
+            . '</div></div>';
+    }
+    return $h . '</div></section>';
+}
+
 function kv_page_top(): void
 {
     $s = kv_stats();
@@ -168,6 +190,8 @@ function kv_page_top(): void
        . '<span class="t">' . $ph(['こちらに無い商品は、', '旧店舗でお探しください。']) . '</span>'
        . '<a href="https://xdirect.ocnk.net/">旧店舗 xdirect.ocnk.net を開く</a></p>'
        . '</section>'
+       // お知らせ欄（2026-11-30 ユーザー指示「お知らせ欄つくって」）。中身は kv_data/news.json = [{"date":"2026-11-30","title":"…","body":"…","url":"…"}]（新しい順に5件）
+       . kv_news_html()
        // 開発する人と運営するAIを絵で見せる（2026-11-23 ユーザー指示: X のアイコンと Kurage のキャラクターで）。
        // 3つの枠は見出し・名前・説明2行でそろえる。画像は縦横比を保つ（height:auto・object-fit:contain）
        . '<section class="aiteam">'
