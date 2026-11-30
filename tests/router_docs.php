@@ -5,4 +5,13 @@
 define('KV_DATA', __DIR__ . '/../outputs/docs_test');
 define('KV_DB', KV_DATA . '/shop.sqlite');
 define('KV_ORIGIN', getenv('KV_TEST_ORIGIN') ?: 'http://127.0.0.1:18998');
+// 画面を撮るとき、サブパス（/exdirect/img/…）の画像もそのまま出す（ロゴ・マスコットが欠けないように）
+$sp = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
+if (preg_match('#^/exdirect(/img/.+)$#', $sp, $m) && is_file(__DIR__ . '/../public' . $m[1])) {
+    $f = __DIR__ . '/../public' . $m[1];
+    $types = ['svg' => 'image/svg+xml', 'webp' => 'image/webp', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'ico' => 'image/x-icon'];
+    header('Content-Type: ' . ($types[strtolower(pathinfo($f, PATHINFO_EXTENSION))] ?? 'application/octet-stream'));
+    readfile($f);
+    return true;
+}
 require __DIR__ . '/router.php';
