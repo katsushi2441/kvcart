@@ -120,7 +120,8 @@ function kv_page_gshop_feed(): void
     $plog = KV_DATA . '/product_log.jsonl';
     // 広告から外す指定（メーカー・商品）を変えたときも作り直す（2026-11-26 指定を足してもフィードが6時間変わらなかった）
     $newer = false;
-    foreach ([$plog, KV_DATA . '/gshop_noad_makers.json', KV_DATA . '/gshop_noad_products.json'] as $f) {
+    // 写真の上書き（gshop_override.json）・仮画像の指定を変えたときも（2026-11-30 画像エラーの写真を差し替えてもフィードが変わらなかった）
+    foreach ([$plog, KV_DATA . '/gshop_noad_makers.json', KV_DATA . '/gshop_noad_products.json', KV_DATA . '/gshop_override.json', KV_DATA . '/gshop_noimage.json'] as $f) {
         if (is_file($f) && is_file($path) && filemtime($f) > filemtime($path)) { $newer = true; }
     }
     if ($age > 6 * 3600 || ($last !== '' && strtotime($last) > filemtime($path)) || $newer) {
