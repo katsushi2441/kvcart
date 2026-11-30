@@ -398,6 +398,14 @@ function kv_maker_facts(int $id): array
             'popular' => $pop];
 }
 
+/** メーカー名を略した呼び名（「製作所」「工業」などを外す）。変わらない・短すぎるときは ''（2026-11-30）。 */
+function kv_maker_alias(string $name): string
+{
+    $a = preg_replace('/^(株式会社|有限会社)|(株式会社|有限会社|製作所|工業所|工業|産業|商会|商事|機械|工機|\(株\)|（株）|㈱)$/u', '', trim($name));
+    $a = trim((string)$a);
+    return ($a !== $name && mb_strlen($a) >= 2) ? $a : '';
+}
+
 function kv_page_group(int $id, int $page): void
 {
     $mk = kv_maker($id);
@@ -428,11 +436,14 @@ function kv_page_group(int $id, int $page): void
                : ($fx['lo'] !== null ? '税込' . number_format($fx['lo']) . '円〜' . number_format($fx['hi']) . '円' : '');
     $popModels = array_values(array_filter(array_map(fn($q) => kv_model_display($q['model_number'], $q['name']), $fx['popular'])));
     // 冒頭の要約（AI の回答に引用されやすい、事実だけの短い文）
-    $lead = $shop . 'では、' . $name . 'の' . ($catText !== '' ? $catText . 'などの' : '') . '商品を' . number_format($r['total']) . '点取り扱っています。'
+    // 略した呼び名（大阪ジャッキ製作所 → 大阪ジャッキ）。メーカー名を略して探す人の検索語と説明文を合わせる（2026-11-30「大阪ジャッキ」表示149・クリック0）
+    $alias = kv_maker_alias($name);
+    $lead = $shop . 'では、' . $name . ($alias !== '' ? '（' . $alias . '）' : '') . 'の' . ($catText !== '' ? $catText . 'などの' : '') . '商品を' . number_format($r['total']) . '点取り扱っています。'
           . ($allAsk ? '価格と納期は、数量と送り先をお知らせいただければご案内します。'
                      : ($priceText !== '' ? '価格は' . $priceText . 'です。' : ''))
           . 'メーカー・仕入先からの直送で、送料は原則無料です。';
-    $title = $name . 'の商品一覧' . ($catText !== '' ? '（' . $catText . '）' : '') . ' ' . number_format($r['total']) . '点'
+    // 題名はメーカー名＋取扱分類を先に、最後に「N点の通販」（2026-11-30。メーカー名の検索で7〜9位・クリックが少ない）
+    $title = $name . ($catText !== '' ? ' ' . $catText : '') . ' ' . number_format($r['total']) . '点の通販'
            . ($page > 1 ? '・' . $page . 'ページ目' : '');
     $desc = mb_substr($lead . ($popModels ? 'よく探されている型番: ' . implode('、', array_slice($popModels, 0, 5)) . '。' : ''), 0, 160);
     $path = '/product-group/' . $id . ($page > 1 ? '?p=' . $page : '');
