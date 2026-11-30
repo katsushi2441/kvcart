@@ -628,6 +628,17 @@ function kv_page_search(int $page): void
 
 function kv_page_product(int $id): void
 {
+    // 取り扱いをやめた商品番号のうち、同じ型番を別の番号で売り直しているものは、その番号へ 301（2026-11-30 ユーザー指示「両方やって」）。
+    // 対応表は kv_data/retired_redirect.json = {"古い番号": 新しい番号}。転送先が表示中のときだけ転送する（無ければ今までどおり取り扱い終了の 410）。
+    static $rmap = null;
+    if ($rmap === null) { $rmap = is_file(KV_DATA . '/retired_redirect.json') ? (json_decode((string)file_get_contents(KV_DATA . '/retired_redirect.json'), true) ?: []) : []; }
+    if (isset($rmap[(string)$id]) && (int)$rmap[(string)$id] !== $id && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+        $to = kv_product((int)$rmap[(string)$id]);
+        if ($to && !(int)($to['hidden'] ?? 0)) {
+            header('Location: ' . kv_url('product/' . (int)$to['id']), true, 301);
+            exit;
+        }
+    }
     $p = kv_product($id);
     if (!$p) { kv_page_retired($id); return; }
     $mk = $p['maker_id'] ? kv_maker((int)$p['maker_id']) : null;
