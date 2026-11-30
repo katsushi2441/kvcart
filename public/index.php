@@ -579,6 +579,15 @@ function kv_page_category(int $id, int $page): void
     $title = $name . 'の通販' . ($mkText !== '' ? '（' . $mkText . '）' : '') . ' ' . number_format($r['total']) . '点'
            . ($page > 1 ? '・' . $page . 'ページ目' : '');
     $desc = mb_substr($lead, 0, 160);
+    // 品名で探す人の入口（2026-11-30 ユーザー指示「分類ページを、品名で探す人の入口にする」）。kv_data/category_seo.json = {"分類ID": {kw,title,h1,intro,points:[[見出し,説明]],faq:[[問,答]]}}
+    // title の {n} は点数、{makers} は主なメーカー。検索の多い品名（kw）を題名・見出しの先頭に置く
+    static $cseo = null;
+    if ($cseo === null) { $cseo = is_file(KV_DATA . '/category_seo.json') ? (json_decode((string)file_get_contents(KV_DATA . '/category_seo.json'), true) ?: []) : []; }
+    $seo = $cseo[(string)$id] ?? null;
+    if ($seo) {
+        $title = strtr((string)$seo['title'], ['{n}' => number_format($r['total']), '{makers}' => $mkText]) . ($page > 1 ? '・' . $page . 'ページ目' : '');
+        $desc = mb_substr((string)$seo['intro'] . $lead, 0, 160);
+    }
     $path = '/product-list/' . $id . ($page > 1 ? '?p=' . $page : '');
     $faq = [
         [$name . 'はどこで買えますか？', $shop . '（' . kv_origin() . '）で' . $name . 'を' . number_format($r['total']) . '点取り扱っています。'
@@ -587,6 +596,7 @@ function kv_page_category(int $id, int $page): void
         ['納期はどのくらいですか？', 'ご注文・お問い合わせのあと、メーカー・仕入先に在庫と納期を確認してメールでご連絡します。'],
         ['掲載されていない型番も買えますか？', '掲載していない型番も、お問い合わせいただければお見積もりします。'],
     ];
+    if ($seo && !empty($seo['faq'])) { $faq = array_merge(array_map(fn($x) => [(string)$x[0], (string)$x[1]], $seo['faq']), $faq); }
     $o = kv_origin();
     $crumb = [['@type' => 'ListItem', 'position' => 1, 'name' => 'トップ', 'item' => $o . '/']];
     $crumb[] = ['@type' => 'ListItem', 'position' => 2, 'name' => $name, 'item' => $o . '/product-list/' . $id];
@@ -603,9 +613,18 @@ function kv_page_category(int $id, int $page): void
     kv_head($title, $desc, $path, ['jsonld' => $jsonld]);
     echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › '
        . (!empty($cat['parent_name']) ? kv_e($cat['parent_name']) . ' › ' : '') . kv_e($name) . '</nav>'
-       . '<h1>' . kv_e($name) . 'の商品一覧</h1>';
+       . '<h1>' . kv_e($seo ? (string)$seo['h1'] : $name . 'の商品一覧') . '</h1>';
     if ($page === 1) {
+        if ($seo) { echo '<p class="lead">' . kv_e((string)$seo['intro']) . '</p>'; }
         echo '<p class="lead">' . kv_e($lead) . '</p>';
+        if ($seo && !empty($seo['points'])) {
+            echo '<h2>' . kv_e((string)$seo['kw']) . 'の選び方</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:8px 0 18px">';
+            foreach ($seo['points'] as $pt) {
+                echo '<div style="border:1px solid #e3e9ec;border-radius:12px;padding:12px 14px;background:#fff"><h3 style="margin:0 0 6px;font-size:16px">' . kv_e((string)$pt[0]) . '</h3>'
+                   . '<p style="margin:0;font-size:14px;line-height:1.8;color:#33424a">' . kv_e((string)$pt[1]) . '</p></div>';
+            }
+            echo '</div>';
+        }
         if ($fx['makers']) {
             echo '<h2>' . kv_e($name) . 'のメーカー</h2><div class="makers">';
             foreach ($fx['makers'] as $m) {
@@ -998,8 +1017,10 @@ function kv_sitemap(): void
         // ページの作り（題名・説明文）を変えた日より前にしない（kv_page_group を直したらここも直す・2026-11-30 題名を「…N点の通販」に）
         $u[] = ['/product-group/' . (int)$r['maker_id'], max((string)$r['m'], '2026-11-30')];
     }
+    $cseoMap = is_file(KV_DATA . '/category_seo.json') ? (json_decode((string)file_get_contents(KV_DATA . '/category_seo.json'), true) ?: []) : [];
     foreach ($db->query("SELECT category_id, MAX(updated_at) m FROM products WHERE hidden=0 AND category_id IS NOT NULL GROUP BY category_id") as $r) {
-        $u[] = ['/product-list/' . (int)$r['category_id'], (string)$r['m']];
+        // 品名の入口の中身を足した分類は、足した日より前にしない（kv_data/category_seo.json・2026-11-30）
+        $u[] = ['/product-list/' . (int)$r['category_id'], isset($cseoMap[(string)$r['category_id']]) ? max((string)$r['m'], '2026-11-30') : (string)$r['m']];
     }
     // 固定ページは中身を変えた日（kv_pages.php を直したらここも直す）
     foreach (['/makers', '/info', '/help', '/terms', '/privacy', '/page/1', '/page/16'] as $sp) {
