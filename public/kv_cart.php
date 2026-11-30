@@ -254,6 +254,7 @@ function kv_page_customer(): void
         if (!$err) {
             // 会員の番号はセッションから入れる（画面から送られた値は使わない）。カード払いでは pending_checkouts に入り、決済後の注文作成に渡る
             $_SESSION['checkout'] = ['_member_id' => $mem ? (int)$mem['id'] : 0] + array_diff_key($_POST, ['_member_id' => 1]);
+            if (function_exists('kv_cart_draft_save')) { kv_cart_draft_save($r, $_SESSION['checkout']); }   // 注文まで進まなかったときの案内用（2026-11-30）
             header('Location: ' . kv_url('cart/delivery'));
             return;
         }

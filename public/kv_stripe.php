@@ -756,7 +756,7 @@ function kv_pending_bank_offer(array $cart): string
     return "【銀行振込でも承ります】\n下のリンクから手続きを再開し、お支払い方法で銀行振込をお選びいただけます。";
 }
 
-function kv_pending_abandon_body(array $pc, array $cart, array $post): array
+function kv_pending_abandon_body(array $pc, array $cart, array $post, string $tpl = 'checkout_abandoned'): array
 {
     $items = '';
     foreach (($cart['lines'] ?? []) as $l) {
@@ -767,7 +767,7 @@ function kv_pending_abandon_body(array $pc, array $cart, array $post): array
     $items .= sprintf("\n小計 %s円 / 消費税 %s円 / 合計 %s円（税込）", number_format((int)$cart['subtotal']),
                       number_format((int)$cart['tax']), number_format((int)$cart['total']));
     $base = kv_base_url();   // webhook から呼ばれるので、開かれたドメインではなく正本の起点で作る
-    [$subj, $body] = kv_mail_template('checkout_abandoned');
+    [$subj, $body] = kv_mail_template($tpl);
     $map = [
         '{name}' => trim((string)($post['name'] ?? '')) ?: 'お客様',
         '{at}' => date('n月j日 G:i', strtotime((string)$pc['created_at'])),
@@ -779,7 +779,7 @@ function kv_pending_abandon_body(array $pc, array $cart, array $post): array
         '{shop}' => kv_shop('name') . '（' . kv_shop('company') . '）',
         '{email}' => kv_shop('email'),
     ];
-    $body = strtr($body, $map);
+    $body = preg_replace("/\n{3,}/", "\n\n", strtr($body, $map));   // 特別価格の段落が無いときの空行を詰める
     $footer = trim(kv_shop('mail_footer'));
     if ($footer !== '') { $body = rtrim($body) . "\n\n" . $footer . "\n"; }
     return [kv_mail_subject(strtr($subj, $map)), $body];
@@ -826,6 +826,81 @@ function kv_pending_abandon_mail(int $pid, bool $dry = false): string
     $ok = kv_mail($to, mb_encode_mimeheader($subj), $body, $h, $from);
     $db->prepare('UPDATE pending_checkouts SET mail_note=? WHERE id=?')->execute([$ok ? 'sent' : 'send failed', $pid]);
     return 'abandon: ' . ($ok ? 'mailed' : 'send failed');
+}
+
+/* ------------------------------------------------------------------
+ * お客様情報（STEP1）まで入れて、注文まで進まなかったお客様へ1通（2026-11-30 ユーザー指示「カートで止まった人を追いかける」）
+ *   - STEP1 を送ったときに pending_checkouts に status='draft' で記録する（カート・入力・メールアドレス）。同じセッションの入力し直しは同じ行を直す
+ *   - kv_cron.php（kdeck のゴールで1時間ごと）が、3時間たっても注文になっていない記録に、再開リンク（/cart/resume）の案内を1通だけ送る
+ *   - 送らない: 同じメールアドレスで後から注文した・カードの決済画面へ進んだ（その案内は kv_pending_abandon_mail が受け持つ）・7日より前
+ *   - 送るのは kv_data/cart_abandon_mail.on があるときだけ（無ければ送る予定の一覧を出すだけ）。ユーザーが文面を見てから入れる
+ * ------------------------------------------------------------------ */
+const KV_DRAFT_WAIT_HOURS = 3;
+
+function kv_cart_draft_save(array $cart, array $post): void
+{
+    try {
+        $email = trim((string)($post['email'] ?? ''));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || empty($cart['lines'])) { return; }
+        kv_pending_schema2();
+        $db = kv_db();
+        $cj = json_encode($cart, JSON_UNESCAPED_UNICODE); $pj = json_encode($post, JSON_UNESCAPED_UNICODE);
+        $id = (int)($_SESSION['cart_draft'] ?? 0);
+        if ($id) {
+            $u = $db->prepare("UPDATE pending_checkouts SET cart=?, post=?, total=? WHERE id=? AND status='draft' AND mailed_at IS NULL");
+            $u->execute([$cj, $pj, (int)$cart['total'], $id]);
+            if ($u->rowCount() === 1) { return; }
+        }
+        $db->prepare("INSERT INTO pending_checkouts (token,created_at,cart,post,total,ip,status) VALUES (?,?,?,?,?,?,'draft')")
+           ->execute([bin2hex(random_bytes(12)), date('Y-m-d H:i:s'), $cj, $pj, (int)$cart['total'], (string)($_SERVER['REMOTE_ADDR'] ?? '')]);
+        $_SESSION['cart_draft'] = (int)$db->lastInsertId();
+    } catch (Throwable $e) {
+        error_log('kvcart cart draft: ' . $e->getMessage());
+    }
+}
+
+/** 入力途中の記録を見て、案内を送る（$send=false か on のファイルが無ければ、送る予定を返すだけ）。 */
+function kv_cart_draft_run(bool $send = true): array
+{
+    kv_pending_schema2();
+    $db = kv_db();
+    $on = $send && is_file(KV_DATA . '/cart_abandon_mail.on');
+    $until = date('Y-m-d H:i:s', time() - KV_DRAFT_WAIT_HOURS * 3600);
+    $since = date('Y-m-d H:i:s', time() - 7 * 86400);
+    $st = $db->prepare("SELECT * FROM pending_checkouts WHERE status='draft' AND mailed_at IS NULL AND created_at<=? ORDER BY id");
+    $st->execute([$until]);
+    $out = [];
+    foreach ($st->fetchAll() as $pc) {
+        $pid = (int)$pc['id'];
+        $post = json_decode((string)$pc['post'], true) ?: [];
+        $cart = json_decode((string)$pc['cart'], true) ?: [];
+        $to = trim((string)($post['email'] ?? ''));
+        $close = function (string $n) use ($db, $pid, $on) {
+            if ($on) { $db->prepare("UPDATE pending_checkouts SET status='expired', mail_note=? WHERE id=? AND status='draft'")->execute([$n, $pid]); }
+            return $n;
+        };
+        $r = ['id' => $pid, 'at' => $pc['created_at'], 'email' => $to, 'total' => (int)$pc['total']];
+        if ($pc['created_at'] < $since) { $r['result'] = $close('old'); $out[] = $r; continue; }
+        $o = $db->prepare('SELECT COUNT(*) FROM orders WHERE lower(email)=lower(?) AND created_at>=? AND cancelled=0');
+        $o->execute([$to, $pc['created_at']]);
+        if ((int)$o->fetchColumn() > 0) { $r['result'] = $close('ordered'); $out[] = $r; continue; }
+        // カードの決済画面へ進んだ（そちらの案内に任せる）
+        $c = $db->prepare("SELECT COUNT(*) FROM pending_checkouts WHERE id<>? AND status<>'draft' AND created_at>=? AND instr(lower(post), lower(?)) > 0");
+        $c->execute([$pid, $pc['created_at'], json_encode($to, JSON_UNESCAPED_UNICODE)]);
+        if ((int)$c->fetchColumn() > 0) { $r['result'] = $close('went to card'); $out[] = $r; continue; }
+        [$subj, $body] = kv_pending_abandon_body($pc, $cart, $post, 'cart_abandoned');
+        if (!$on) { $r['result'] = 'would send'; $r['subject'] = $subj; $r['body'] = $body; $out[] = $r; continue; }
+        $u = $db->prepare("UPDATE pending_checkouts SET status='expired', mailed_at=?, mail_body=? WHERE id=? AND status='draft' AND mailed_at IS NULL");
+        $u->execute([date('Y-m-d H:i:s'), $subj . "\n\n" . $body, $pid]);
+        if ($u->rowCount() !== 1) { $r['result'] = 'taken'; $out[] = $r; continue; }
+        $from = kv_shop('email');
+        $h = "From: " . mb_encode_mimeheader(kv_shop('name')) . " <$from>\r\nReply-To: $from\r\nContent-Type: text/plain; charset=UTF-8\r\n";
+        $ok = kv_mail($to, mb_encode_mimeheader($subj), $body, $h, $from);   // 店にも Cc（気づけるように）
+        $db->prepare('UPDATE pending_checkouts SET mail_note=? WHERE id=?')->execute([$ok ? 'sent' : 'send failed', $pid]);
+        $r['result'] = $ok ? 'sent' : 'send failed';
+        $out[] = $r;
+    }
+    return $out;
 }
 
 /** メールの再開リンク。入力した内容とカートを戻して、お客様情報の画面（会員登録の欄がある）から続けてもらう。 */
