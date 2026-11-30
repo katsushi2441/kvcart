@@ -223,7 +223,7 @@ function kv_guide_blog_css(): string
 .xbeye{width:100%;height:auto;border-radius:14px;display:block;border:1px solid #e2e8f0}
 .xbtitle{font-size:clamp(22px,3.6vw,32px);line-height:1.45;margin:18px 0 10px}
 .xbmeta{font-size:13px;color:#64748b;display:flex;flex-wrap:wrap;gap:6px 14px}.xbmeta a{color:#0a7f78}
-.xbby{display:flex;align-items:center;gap:8px;font-size:13px;color:#475569;margin:10px 0}.xbby img{width:28px;height:28px;border-radius:50%}
+.xbby{display:flex;align-items:center;gap:8px;font-size:13px;color:#475569;margin:10px 0}.xbby img{width:28px;height:28px;border-radius:50%;flex:none}
 .xbdesc{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;color:#475569;line-height:1.85;font-size:15px}
 .xbshare{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.xbshare button,.xbshare a{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #0a7f78;background:#fff;color:#0a7f78;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
 .xbshare a.x{border-color:#0f172a;color:#0f172a}
@@ -306,7 +306,7 @@ function kv_page_guide_blog(string $slug, array $d): void
        . '<h1 class="xbtitle">' . kv_e($title) . '</h1>'
        . '<div class="xbmeta"><span>' . kv_e(kv_guide_date_ja($date)) . '</span><span>約' . (int)($d['minutes'] ?? 5) . '分で読めます</span>'
        . (!empty($d['category']) ? '<span>' . kv_e((string)$d['category']) . '</span>' : '') . (!empty($d['keyword']) ? '<span>' . kv_e((string)$d['keyword']) . '</span>' : '') . '</div>'
-       . '<div class="xbby"><img src="https://kurage.exbridge.jp/images/bittensorman.webp" width="28" height="28" alt="">書いた人 <b>小嶋 篤</b>・' . kv_e(kv_shop('company')) . ' 代表取締役</div>'
+       . '<div class="xbby"><img src="https://kurage.exbridge.jp/images/bittensorman.webp" width="28" height="28" alt=""><span>書いた人 <b>小嶋 篤</b>・' . kv_e(kv_shop('company')) . ' 代表取締役</span></div>'
        . ($desc !== '' ? '<div class="xbdesc">' . kv_e($desc) . '</div>' : '')
        . '<div class="xbshare"><button type="button" data-copy="' . kv_e($copy) . '" onclick="var b=this,t=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent=\'コピーしました\'},function(){var a=document.createElement(\'textarea\');a.value=t;document.body.appendChild(a);a.select();document.execCommand(\'copy\');a.remove();b.textContent=\'コピーしました\'})">タイトルとURLをコピー</button>'
        . '<a class="x" href="' . kv_e($xurl) . '" target="_blank" rel="noopener">Xで共有</a></div>'
