@@ -290,6 +290,20 @@ function kv_page_top(): void
         }
         echo '</div>';
     }
+    // X-Direct ブログの新着（2026-12-01 ユーザー指示「ブログの新着の上に、X-Directブログの新着を入れて」）。
+    // exdirect.net/guide/ のブログ記事（kv_data/guides/<slug>.json・kind=blog）の新しい順に6本。記事が無い店では出さない
+    $xb = function_exists('kv_guide_blogs') ? array_slice(kv_guide_blogs(), 0, 6, true) : [];
+    if ($xb) {
+        echo '<h2>X-Direct ブログの新着</h2><p class="src">取り扱いメーカーの実績や、業務用の機械の選び方を書いています。'
+           . '<a href="' . kv_url('guide') . '">すべての記事を見る</a></p><div class="blogs">';
+        foreach ($xb as $gs => $gd) {
+            $img = (string)($gd['image'] ?? '');
+            echo '<a class="blog" href="' . kv_url('guide/' . $gs) . '">'
+               . ($img !== '' ? '<img src="' . kv_e($img) . '" alt="" loading="lazy" width="1200" height="630">' : '')
+               . '<span class="d">' . kv_e(kv_guide_date_ja((string)($gd['date'] ?? ''))) . '</span><span class="t">' . kv_e((string)$gd['title']) . '</span></a>';
+        }
+        echo '</div>';
+    }
     // ブログの新着（2026-11-17 ユーザー指示「トップの下の方でいいので」）。フィードが無い店では出さない
     $blog = kv_blog_latest(6);
     if ($blog) {
