@@ -949,6 +949,16 @@ function kv_page_contact(): void
     echo '<div class="panel desc">'
        . '<p>在庫確認、納期確認、お見積り、掲載されていない商品のお取り寄せなどは'
        . 'お気軽にどうぞ。</p>'
+       // お見積もりの頼み方と、答えられること（2026-12-01 ユーザー指示「AI がいちばん読むページを整える」。
+       // 11/30 のマルチベーカーPRO 2台は、ChatGPT がこのページを読んだあとにフォームから見積もりを頼んできた）
+       . (kv_is_xdirect() ? '<h2>お見積もりのご依頼</h2>'
+           . '<p>型番（またはメーカーと商品名）・数量・送り先の都道府県と市区町村・ご希望のお支払い方法（銀行振込かクレジットカード）・ご希望の納期を書いていただくと、税込の金額・送料・納期の見込みをまとめてお返事できます。</p>'
+           . '<div class="g2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:8px 0">'
+           . '<div style="background:#f2fbf9;border:1px solid #b9ddd8;border-radius:10px;padding:8px 12px"><b>送料</b><br>原則無料です（北海道・沖縄・離島、約30kgを超える重量物などを除く）。</div>'
+           . '<div style="background:#f2fbf9;border:1px solid #b9ddd8;border-radius:10px;padding:8px 12px"><b>値引き</b><br>税別10万円以上で銀行振込のご注文は、特別値引きをした見積書をご提案します。</div>'
+           . '<div style="background:#f2fbf9;border:1px solid #b9ddd8;border-radius:10px;padding:8px 12px"><b>お支払い</b><br>銀行振込は在庫と納期を確かめてからのお振込み。カードは Stripe の決済画面です。</div>'
+           . '<div style="background:#f2fbf9;border:1px solid #b9ddd8;border-radius:10px;padding:8px 12px"><b>書類</b><br>見積書・請求書・領収書を発行し、インボイスに対応。大学・研究機関の後払いもできます。</div>'
+           . '</div>' : '')
        . '<p class="note">※間違いをなくすため、お問い合わせはお電話ではお受けしておりません。'
        . '在庫確認、納期確認、お見積りなどは口頭でのご回答はできません。</p>'
        . '<h2>ご記入いただきたいこと</h2><ul>'

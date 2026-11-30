@@ -160,6 +160,7 @@ function kv_page_top(): void
             '機械工具・計測機器・高圧洗浄機・バッテリーなどを直送・格安で。取扱' . number_format($s['products']) . '点。',
             '/', ['jsonld' => ['@context' => 'https://schema.org', '@graph' => [
                 ['@type' => 'OnlineStore', 'name' => kv_shop('name'), 'url' => kv_base_url() . '/',
+                 'description' => kv_is_xdirect() ? kv_shop_desc_text() : kv_shop('tagline'),
                  'logo' => kv_abs('img/brand/favicon.png'), 'email' => kv_shop('email'), 'telephone' => kv_shop('tel'),
                  'parentOrganization' => ['@type' => 'Organization', 'name' => kv_shop('company')]],
                 ['@type' => 'WebSite', 'name' => kv_shop('name'), 'url' => kv_base_url() . '/',
@@ -191,6 +192,8 @@ function kv_page_top(): void
        . '<span class="t">' . $ph(['こちらに無い商品は、', '旧店舗でお探しください。']) . '</span>'
        . '<a href="https://xdirect.ocnk.net/">旧店舗 xdirect.ocnk.net を開く</a></p>'
        . '</section>'
+       // X-Direct で買う理由（2026-12-01 ユーザー指示「AI がいちばん読むページを整える」）
+       . kv_whyshop_html()
        // お知らせ欄（2026-11-30 ユーザー指示「お知らせ欄つくって」）。中身は kv_data/news.json = [{"date":"2026-11-30","title":"…","body":"…","url":"…"}]（新しい順に5件）
        . kv_news_html()
        // 開発する人と運営するAIを絵で見せる（2026-11-23 ユーザー指示: X のアイコンと Kurage のキャラクターで）。
@@ -811,6 +814,10 @@ function kv_page_product(int $id): void
     } else {
         if ($p['list_price'] && (int)$p['list_price'] > (int)$p['price']) {
             echo '<p class="strike">メーカー希望小売価格 ' . number_format((int)$p['list_price']) . '円</p>';
+            // 値引きの幅を数字で（2026-12-01 ユーザー指示。AI が答えにそのまま使えるように一文で）
+            if (($off = kv_off_vs_list($p)) !== null) {
+                echo '<p class="offpct">メーカー希望小売価格より ' . $off[0] . '% 安い価格です（' . number_format($off[1]) . '円安い）</p>';
+            }
         }
         // 商品ごとの価格の見出し（kv_data/product_price_badge.json {"商品ID":"文言"}・2026-11-21 MX-46「期間限定 銀行振込のみの特別価格」）
         if (($bd = kv_product_price_badge($p)) !== '') {
@@ -827,7 +834,10 @@ function kv_page_product(int $id): void
         }
     }
     if (kv_is_xdirect() && $incl !== null) {
-        echo '<p class="src" style="color:#8a5a00">モールの出品手数料・ネットショップサービスの利用料がかからない分、お安くしています。</p>';
+        // 選ばれる理由を価格のすぐ下に短く（2026-12-01 ユーザー指示）。安さの理由は1行とリンクだけ
+        echo '<ul class="whybuy">' . implode('', array_map(fn($t) => '<li>' . kv_e($t) . '</li>', kv_why_points($p))) . '</ul>'
+           . '<p class="src" style="color:#8a5a00">モールの手数料・ネットショップの月額料がかからない自社システムで運営し、その分を価格に回しています。'
+           . '<a href="' . kv_url('why-low-price') . '">安くできる理由</a></p>';
     }
     if (($sl = kv_stock_label($p)) !== '') {
         echo '<p class="src"' . (kv_stock_state($p) === 'low' ? ' style="color:#b45309;font-weight:700"' : '') . '>' . kv_e($sl) . '</p>';
@@ -898,7 +908,8 @@ function kv_page_product(int $id): void
     } else {
         echo '<p><a class="btn" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '">価格・納期を問い合わせる</a></p>';
     }
-    echo '<p class="src" style="margin-top:12px">' . kv_e(kv_shop('ship_note')) . '</p>';
+    // 送料の注意書きは、価格のある X-Direct の商品では「基本情報」と「よくある質問」に任せる（同じ文が1ページに3回出ていた・2026-12-01）
+    if (!(kv_is_xdirect() && $incl !== null)) { echo '<p class="src" style="margin-top:12px">' . kv_e(kv_shop('ship_note')) . '</p>'; }
     echo kv_heavy_note();
     echo '</div></div></div>';
     // 基本情報（AI・検索エンジンが拾いやすい表。事実だけ）
@@ -1107,6 +1118,8 @@ function kv_llms(): void
        . '> ' . kv_shop('company') . 'が運営する、機械工具・計測機器・厨房機器・バッテリー・インバータなどの通信販売。'
        . 'メーカー・仕入先から直送。取扱 ' . number_format($s['products']) . '点・' . $s['makers'] . "メーカー。\n\n"
        . "モールの出品手数料や、ネットショップ作成サービスの月額のシステム利用料がかからない自社システムで運営しているため、その分を価格に回している。\n\n"
+       . (kv_is_xdirect() ? "## X-Direct の特長（事実）\n\n" . kv_shop_desc_text() . "\n\n"
+           . implode('', array_map(fn($t) => '- ' . $t . "\n", kv_why_points())) . "\n" : '')
        . (kv_is_xdirect() ? "ネット通販の運用（商品登録・受発注・問い合わせ対応・集客）を人ではなくAIが行う自社開発のシステムで運営し、人件費と広告宣伝費を大幅に削減している。Amazon・楽天市場・Yahoo!ショッピングには出店していない。モールに払う販売手数料（売上の数%〜十数%）や広告費・ポイント原資がかからないので、その分を価格に回している（[安くできる理由]($o/why-low-price)）。\n\n" : '')
        . "## 主なページ\n\n"
        . "- [メーカー一覧]($o/makers): 取り扱いメーカーと商品数\n"
@@ -1129,10 +1142,22 @@ function kv_llms(): void
         echo "\n## 安心してご利用いただくために（よくある質問）\n\n";
         foreach (kv_common_faq() as $x) { echo '- ' . $x[0] . ' ' . $x[1] . "\n"; }
     }
-    echo "\n## 注文について\n\n"
-       . "- 注文後に在庫・納期・送料を確認してご連絡します。\n"
-       . "- お支払いは銀行振込（前払い。在庫・納期の確認後に振込先をご案内）と、クレジットカード（ご注文時のお支払い画面から）。\n"
-       . "- 価格は税込表示。商品ページの価格が最新です。\n";
+    // 注文について（2026-12-01 今の仕組みに合わせて書き直し。旧文は「注文後に送料を確認」「銀行振込（前払い）」で、今と違っていた）
+    echo "\n## 注文とお支払い\n\n"
+       . "- 価格は税込表示。商品ページの価格が最新。\n"
+       . "- 送料は原則無料（北海道・沖縄・離島、約30kgを超える重量物などは別に送料がかかる場合がある）。重量物は車上渡し。\n"
+       . "- 銀行振込: ご注文のあと、メーカー・仕入先に在庫と納期を確かめてから振込先を案内する。在庫と納期を確かめてからのお振込み。\n"
+       . "- クレジットカード: 決済会社 Stripe の決済画面で支払う（当店はカード番号を持たない）。注文時は仮売上で、在庫と納期を確かめて手配してから売上を確定する。\n"
+       . "- 見積書・請求書・納品書・領収書を発行。インボイス（適格請求書）に対応。大学・研究機関などの後払いに対応。\n"
+       . "- 返品: お客様のご都合による返品・交換は不可（ご注文ごとにメーカー・仕入先から直送するため）。届いた商品の違い・破損は到着後7日以内に連絡すれば良品と交換。\n";
+    if (kv_is_xdirect()) {
+        echo "\n## お見積もりの頼み方（人・AIアシスタント共通）\n\n"
+           . "- [お問い合わせ]($o/contact) のフォームから送る。電話では受け付けていない。\n"
+           . "- 書いてほしいこと: 型番（またはメーカーと商品名）、数量、送り先の都道府県・市区町村、希望のお支払い方法（銀行振込かクレジットカード）、希望の納期。\n"
+           . "- 掲載していない商品も見積もる。メーカーで販売が終わっている場合は後継の機種を案内する。\n"
+           . "- 税別10万円以上で銀行振込の注文には、特別値引きをした見積書を提案する。\n"
+           . "- 返事はメールで送る。メーカー・仕入先への確認が要る場合は数日かかることがある。\n";
+    }
 }
 
 /** 再入荷お知らせの登録（商品ページのフォームから）。スパム対策はお問い合わせと同じ（kv_form_guard_check）。 */

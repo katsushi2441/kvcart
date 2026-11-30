@@ -92,7 +92,7 @@ header.site{background:#fff;border-bottom:1px solid #e5ebf1}
 header.site .inner{max-width:1080px;margin:0 auto;padding:12px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .migrated{margin:18px 0 26px;padding:22px 24px;border-radius:16px;background:linear-gradient(135deg,#0a9a8f,#0b6fa8);color:#fff}.migrated .badge{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:999px;background:#fff;color:#0b6fa8;font-weight:800;font-size:13px}.migrated h1{margin:0 0 12px;font-size:28px;line-height:1.4;color:#fff;word-break:keep-all;overflow-wrap:anywhere}.migrated .lead{margin:0 0 14px;font-size:15px;line-height:1.8;text-wrap:pretty}.migrated .lead a{color:#fff;font-weight:800;text-decoration:underline}.migrated .points{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.migrated .points li{background:rgba(255,255,255,.14);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}.migrated .points b{display:block;font-size:16px;margin-bottom:2px}.migrated .points li span{display:block}.valuebar .ph{display:inline-block}.aiteam{margin:0 0 26px;padding:20px 22px;border-radius:16px;background:#fff;border:1px solid #d8e4ec}.aiteam h2{margin:0 0 14px;font-size:20px;color:#0b6fa8;text-align:center;word-break:keep-all}.aiteam-row{display:grid;grid-template-columns:1fr 64px 1fr 64px 1fr;align-items:stretch;gap:0}.aiteam-card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:16px 12px;border-radius:12px;background:#f3f8fb;border:1px solid #dbe8f0;word-break:keep-all;overflow-wrap:anywhere}.aiteam-card img{display:block;width:120px;height:120px;margin:0 auto 10px}.aiteam-card img.face{border-radius:50%;object-fit:cover;border:3px solid #0b6fa8}.aiteam-card img.mascot{object-fit:contain;background:#fff;border-radius:50%;border:3px solid #0a9a8f;padding:6px;box-sizing:border-box}.aiteam-card .sysname{display:flex;align-items:center;justify-content:center;width:120px;height:120px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(135deg,#0a9a8f,#0b6fa8);color:#fff;font-weight:800;font-size:17px;line-height:1.3;box-sizing:border-box;border:3px solid #fff;box-shadow:0 0 0 3px #0b6fa8}.aiteam-card .role{margin:0;font-size:12.5px;font-weight:800;color:#0a7d74}.aiteam-card .who{margin:2px 0 6px;font-size:18px;font-weight:800;color:#12202f}.aiteam-card .what{margin:0 0 8px;font-size:13.5px;line-height:1.6;color:#3a4a5a}.aiteam-card .what span{display:block}.aiteam-card .xlink{margin-top:auto;font-size:13px;font-weight:800;color:#0b6fa8}.aiteam-card .xlink.none{visibility:hidden}.aiteam-arrow{display:flex;align-items:center;justify-content:center;position:relative}.aiteam-arrow span{position:relative;z-index:1;padding:2px 6px;border-radius:999px;background:#0b6fa8;color:#fff;font-size:12px;font-weight:800}.aiteam-arrow:before{content:"";position:absolute;left:4px;right:10px;top:50%;border-top:3px solid #0b6fa8}.aiteam-arrow:after{content:"";position:absolute;right:2px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:10px solid #0b6fa8;border-right:0}.aiteam-arrow.rev:before{left:10px;right:4px}.aiteam-arrow.rev:after{right:auto;left:2px;border-left:0;border-right:10px solid #0a9a8f}.aiteam-arrow.rev:before{border-color:#0a9a8f}.aiteam-arrow.rev span{background:#0a9a8f}@media (max-width:760px){.aiteam{padding:16px 14px}.aiteam-row{grid-template-columns:1fr}.aiteam-arrow{height:46px}.aiteam-arrow:before,.aiteam-arrow.rev:before{left:50%;right:auto;top:4px;bottom:10px;border-top:0;border-left:3px solid #0b6fa8;margin-left:-1.5px}.aiteam-arrow.rev:before{top:10px;bottom:4px;border-left-color:#0a9a8f}.aiteam-arrow:after{left:50%;right:auto;top:auto;bottom:0;margin:0 0 0 -7px;border:7px solid transparent;border-top:10px solid #0b6fa8;border-bottom:0}.aiteam-arrow.rev:after{left:50%;right:auto;top:0;bottom:auto;margin:0 0 0 -7px;border:7px solid transparent;border-bottom:10px solid #0a9a8f;border-top:0}.aiteam-card{padding:14px 12px}.aiteam-card img,.aiteam-card .sysname{width:96px;height:96px}.aiteam-card .sysname{font-size:14px}}.aicost{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:0 0 14px}.aicost .panel{word-break:keep-all;overflow-wrap:anywhere}.aicost .panel b{display:block;font-size:16px;margin-bottom:4px}.aicost .panel span{display:block;font-size:13.5px;line-height:1.6;color:#4a5a6a}.migrated .ph{display:inline-block}.migrated .oldshop .t{display:block}.migrated .oldshop{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#fff;color:#12202f;font-size:14px;line-height:1.7}.migrated .oldshop b{display:block;color:#0b6fa8}.migrated .oldshop a{display:inline-block;margin-top:4px;color:#0a7d74;font-weight:800}@media (max-width:640px){.migrated{padding:18px 16px}.migrated h1{font-size:21px}.migrated h1 br{display:none}}
 .cfaq{margin-top:28px;background:#f6f9fb;border-top:1px solid #e3eaef}.cfaq .inner{max-width:1100px;margin:0 auto;padding:18px 16px}.cfaq h2{font-size:17px;margin:0 0 10px}.cfaq details{background:#fff;border:1px solid #e3eaef;border-radius:10px;margin:0 0 8px;padding:10px 14px}.cfaq summary{cursor:pointer;font-weight:700;font-size:14.5px}.cfaq details p{margin:8px 0 0;line-height:1.8;font-size:14px}.blogs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:8px 0 24px}.blog{display:block;background:#fff;border:1px solid #e3eaef;border-radius:12px;overflow:hidden;text-decoration:none;color:#17242b}.blog img{display:block;width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover}.blog .d{display:block;padding:8px 12px 0;font-size:12px;color:#5b6b78}.blog .t{display:block;padding:2px 12px 12px;font-size:14px;font-weight:700;line-height:1.6}.wrap>.lead{font-size:15px;line-height:1.9;margin:6px 0 14px;max-width:900px}.faq h3{font-size:15px;margin:18px 0 4px}.faq p{margin:0 0 6px;line-height:1.8}.card{position:relative}.card .sold{position:absolute;top:8px;left:8px;z-index:1;background:#0a9a8f;color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
-.campbar{background:#c62828;color:#fff;font-size:14px;line-height:1.6}.campbar .inner{max-width:1080px;margin:0 auto;padding:9px 16px;display:flex;gap:12px;align-items:center}.campbar .inner>b{flex:0 0 auto;background:#fff;color:#c62828;border-radius:999px;padding:2px 12px;font-size:13px}.campbar span{flex:1}.campbar span b{color:#fff3c4}.campbar small{display:block;font-size:12px;opacity:.9}.campbar .campbtn{flex:0 0 auto;background:#ffd54f;color:#3b2a00;font-weight:800;border-radius:8px;padding:8px 14px;text-decoration:none;white-space:nowrap}.campbar .campbtn:hover{background:#ffe082}@media (max-width:640px){.campbar .inner{flex-direction:column;align-items:flex-start;gap:6px;font-size:13px}.campbar .campbtn{align-self:stretch;text-align:center}}.pbadge{display:inline-block;margin:6px 0 2px;padding:3px 12px;background:#c62828;color:#fff;font-weight:800;font-size:14px;border-radius:6px}.descnote{margin:8px 0 0;padding:8px 12px;background:#fff8e1;border:1px solid #f1dfa6;border-radius:6px;font-size:13px;line-height:1.7;color:#4a3b00}.valuebar{background:#fff7e0;border-bottom:1px solid #f1dfa6;color:#4a3b00;font-size:13.5px;line-height:1.6}.valuebar .inner{max-width:1080px;margin:0 auto;padding:8px 16px;display:flex;gap:10px;align-items:baseline}.valuebar .inner>b{flex:0 0 auto;background:#e09a00;color:#fff;border-radius:999px;padding:1px 10px;font-size:12.5px}.valuebar span b{color:#8a5a00}@media (max-width:640px){.valuebar .inner{flex-direction:column;gap:4px;font-size:12.5px}}
+.campbar{background:#c62828;color:#fff;font-size:14px;line-height:1.6}.campbar .inner{max-width:1080px;margin:0 auto;padding:9px 16px;display:flex;gap:12px;align-items:center}.campbar .inner>b{flex:0 0 auto;background:#fff;color:#c62828;border-radius:999px;padding:2px 12px;font-size:13px}.campbar span{flex:1}.campbar span b{color:#fff3c4}.campbar small{display:block;font-size:12px;opacity:.9}.campbar .campbtn{flex:0 0 auto;background:#ffd54f;color:#3b2a00;font-weight:800;border-radius:8px;padding:8px 14px;text-decoration:none;white-space:nowrap}.campbar .campbtn:hover{background:#ffe082}@media (max-width:640px){.campbar .inner{flex-direction:column;align-items:flex-start;gap:6px;font-size:13px}.campbar .campbtn{align-self:stretch;text-align:center}}.pbadge{display:inline-block;margin:6px 0 2px;padding:3px 12px;background:#c62828;color:#fff;font-weight:800;font-size:14px;border-radius:6px}.descnote{margin:8px 0 0;padding:8px 12px;background:#fff8e1;border:1px solid #f1dfa6;border-radius:6px;font-size:13px;line-height:1.7;color:#4a3b00}.whybuy{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;padding:0;list-style:none}.whybuy li{background:#eef6f5;border:1px solid #b9ddd8;color:#064e48;border-radius:999px;padding:2px 10px;font-size:12.5px;line-height:1.6}.offpct{margin:2px 0 4px;color:#c62828;font-weight:800;font-size:14px}.whyshop{margin:18px 0;padding:16px;border:2px solid #e09a00;border-radius:14px;background:#fffaf0}.whyshop h2{margin:0 0 10px;font-size:19px}.whyshop .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.whyshop .c{background:#fff;border:1px solid #f1dfa6;border-radius:10px;padding:10px 12px;line-height:1.7}.whyshop .c b{display:block;color:#8a5a00;font-size:15px}.whyshop .c span{font-size:13.5px}.whyshop p{margin:10px 0 0;font-size:13.5px}.valuebar{background:#fff7e0;border-bottom:1px solid #f1dfa6;color:#4a3b00;font-size:13.5px;line-height:1.6}.valuebar .inner{max-width:1080px;margin:0 auto;padding:8px 16px;display:flex;gap:10px;align-items:baseline}.valuebar .inner>b{flex:0 0 auto;background:#e09a00;color:#fff;border-radius:999px;padding:1px 10px;font-size:12.5px}.valuebar span b{color:#8a5a00}@media (max-width:640px){.valuebar .inner{flex-direction:column;gap:4px;font-size:12.5px}}
 .logo{display:flex;align-items:center;flex:0 0 auto}
 .logo img{height:36px;width:auto;max-width:100%;object-fit:contain;display:block}
 header.site .mascot{height:48px;width:auto;object-fit:contain;flex:0 0 auto}
@@ -205,14 +205,92 @@ function kv_campaign_bar(): string
          . '<b>キャンペーン実施中</b>'
          . '<span>ご注文の合計金額が<b>税別10万円以上</b>で、お支払い方法が<b>銀行振込</b>のお客様に、'
          . '<b>特別値引きをしたお見積書</b>をご提案します。お気軽にお問い合わせください。'
-         // X のフォローで値引きを上乗せ（2026-11-22 ユーザー指示）
-         . '<br>さらに、X の当社アカウント <a href="https://x.com/xb_bittensor" target="_blank" rel="noopener" style="color:#fff3c4;font-weight:800">@xb_bittensor</a> をフォローし、'
-         . 'お問い合わせのときに<b>フォローしたアカウント名</b>をお知らせいただくと、<b>通常より大きく値引き</b>します。'
-         . '<a href="https://exbridge.jp/vibeblog/2026-11-22-x-direct-x-follow-nebiki-campaign.html#ref=campaign-bar" target="_blank" rel="noopener" style="color:#fff3c4;font-weight:800;margin-left:4px;white-space:nowrap">詳しくはこちら</a>'
-         . '<small>（すでに銀行振込のみの特別価格で掲載している商品は、対象外となる場合があります。'
-         . '終了日は未定です。予告なく終了する場合があります。'
-         . (function_exists('kv_member_campaign_active') && kv_member_campaign_active() ? '会員様の銀行振込2%引きとの併用はできません。' : '') . '）</small></span>'
+         // X のフォローで値引きを上乗せ（2026-11-22 ユーザー指示）。条件は「詳しく」の記事に任せて1行にする
+         // （2026-12-01 ユーザー指示「AI に読ませなくてよいものを減らす」。ChatGPT がページを読んだとき、店の答えに要らない長い条件で埋もれないように）
+         . '<br>X の当社アカウント <a href="https://x.com/xb_bittensor" target="_blank" rel="noopener" style="color:#fff3c4;font-weight:800">@xb_bittensor</a> のフォローで、さらに値引きします。'
+         . '<a href="https://exbridge.jp/vibeblog/2026-11-22-x-direct-x-follow-nebiki-campaign.html#ref=campaign-bar" target="_blank" rel="noopener" style="color:#fff3c4;font-weight:800;margin-left:4px;white-space:nowrap">詳しく</a>'
+         . '<small>（終了日は未定です。銀行振込のみの特別価格の商品などは対象外の場合があります。）</small></span>'
          . '<a class="campbtn" href="' . kv_url('contact') . '#ref=campaign-bar">見積もりを相談する</a></div></div>';
+}
+
+/**
+ * 値引きの幅（2026-12-01 ユーザー指示「値引きの幅を数字で書く」）。メーカー希望小売価格と、税込の販売価格を比べる。
+ * 取り込み元によって定価が税別か税込か分からないので、税込価格と比べて控えめな数字にする。5%未満は出さない。
+ * 返り値 [割合(整数%), 差額(円)] か null。
+ */
+function kv_off_vs_list(array $p): ?array
+{
+    $lp = (int)($p['list_price'] ?? 0); $in = kv_price_incl($p);
+    if ($lp <= 0 || $in === null || $in <= 0 || $in >= $lp) { return null; }
+    $pct = (int)floor(($lp - $in) * 100 / $lp);
+    return $pct >= 5 ? [$pct, $lp - $in] : null;
+}
+
+/**
+ * 店全体の値引きの目安（トップと llms.txt）。メーカー希望小売価格のある販売中の商品で、価格が下回る商品の割合の中央値。
+ * 数字は手で書かず毎回 DB から出す（変わる数字は手で書かない）。1時間だけ kv_data に控える。
+ */
+function kv_off_stats(): array
+{
+    $f = KV_DATA . '/off_stats.json';
+    if (is_file($f) && filemtime($f) > time() - 3600 && ($c = json_decode((string)file_get_contents($f), true))) { return $c; }
+    // 商品ページと同じく税込価格（本体×1.1 の切り捨て）と比べる。5%以上安い商品だけ数える
+    $r = kv_db()->query('SELECT (list_price - CAST(price * 1.1 AS INTEGER)) * 1.0 / list_price AS o FROM products WHERE hidden=0 AND price > 0 AND list_price > 0 AND (list_price - CAST(price * 1.1 AS INTEGER)) * 1.0 / list_price >= 0.05 ORDER BY o')->fetchAll(PDO::FETCH_COLUMN);
+    $n = count($r);
+    $c = ['n' => $n, 'median' => $n ? (int)floor($r[intdiv($n, 2)] * 100) : 0,
+          'p25' => $n ? (int)floor($r[intdiv($n, 4)] * 100) : 0, 'p75' => $n ? (int)floor($r[intdiv($n * 3, 4)] * 100) : 0];
+    @file_put_contents($f, json_encode($c));
+    return $c;
+}
+
+/**
+ * 選ばれる理由の短い一覧（2026-12-01 ユーザー指示「価格の近くに、選ばれる理由を短く並べる」）。商品ページの価格の下・トップ・llms.txt で同じ言葉を使う。
+ * 宣伝の言葉（最安・おすすめ）は使わず、確かめられる事実だけ。
+ */
+function kv_why_points(?array $p = null): array
+{
+    if (!kv_is_xdirect()) { return []; }
+    // 商品ごとのお支払い方法（銀行振込のみ・カードのみ）に合わせて、使えない方法の言葉は出さない
+    $pr = ($p && function_exists('kv_payment_rule')) ? kv_payment_rule($p) : 'all';
+    return array_values(array_filter(['送料は原則無料', 'メーカー・仕入先から直送の新品正規品',
+            $pr !== 'card' ? '銀行振込は在庫と納期を確かめてからのお振込み' : '',
+            $pr !== 'bank' ? 'カードは Stripe の決済画面（当店はカード番号を持ちません）' : '',
+            'インボイス対応・請求書と領収書をPDFで', '見積書の発行・大学や研究機関の後払い']));
+}
+
+/**
+ * トップの「X-Direct で買う理由」（2026-12-01 ユーザー指示「AI がいちばん読むページを整える」。ChatGPT が開くのはトップが最多で、
+ * これまでトップの見出しはシステム移行のお知らせ・AIの紹介だけだった）。事実だけ。数字は DB から。
+ */
+function kv_whyshop_html(): string
+{
+    if (!kv_is_xdirect()) { return ''; }
+    $o = kv_off_stats();
+    $c = [];
+    if ($o['n'] > 0) {
+        $c[] = ['定価より安く', 'メーカー希望小売価格のある商品 ' . number_format($o['n']) . '点では、税込の販売価格が定価より中央値で ' . $o['median'] . '% 安くなっています（毎時の集計）。'];
+    }
+    $c[] = ['送料は原則無料', '北海道・沖縄・離島や、約30kgを超える重量物などは別に送料がかかる場合があります。'];
+    $c[] = ['新品の正規品を直送', 'メーカー・仕入先からご注文ごとに直送します。メーカー保証のある商品は、メーカーの保証が受けられます。'];
+    $c[] = ['振込は在庫を確かめてから', '銀行振込は、在庫と納期を確かめてから振込先をご案内します。カードは Stripe の決済画面で、当店はカード番号を持ちません。'];
+    $c[] = ['書類と法人のお支払い', '見積書・請求書・納品書・領収書を発行し、インボイスに対応しています。大学・研究機関の後払いにも対応しています。'];
+    $c[] = ['掲載外もお見積もり', '型番・数量・送り先を書いてお問い合わせください。税別10万円以上の銀行振込は、特別値引きの見積書をご提案します。'];
+    return '<section class="whyshop"><h2>X-Direct で買う理由</h2><div class="g">'
+         . implode('', array_map(fn($x) => '<div class="c"><b>' . kv_e($x[0]) . '</b><span>' . kv_e($x[1]) . '</span></div>', $c))
+         . '</div><p>運営は名古屋市の株式会社エクスブリッジ（2004年設立）です。東京大学・京都大学などの大学や研究機関にも納入しています。'
+         . '<a href="' . kv_url('why-low-price') . '">安くできる理由</a>・<a href="' . kv_url('help') . '">ご利用案内</a>・<a href="' . kv_url('contact') . '">お見積もり・お問い合わせ</a></p></section>';
+}
+
+/** トップの OnlineStore の説明文（構造化データ）。AI と検索エンジン向けに、事実を1つの文にまとめる */
+function kv_shop_desc_text(): string
+{
+    $o = kv_off_stats();
+    return 'X-Direct は名古屋市の株式会社エクスブリッジ（2004年設立）が運営する、工具・機械・計測機器・厨房機器・業務用品の通販サイトです。'
+         . 'メーカー・仕入先から新品の正規品を直送し、送料は原則無料です。'
+         . ($o['n'] > 0 ? 'メーカー希望小売価格のある商品では、税込の販売価格が定価より中央値で' . $o['median'] . '%安くなっています。' : '')
+         . 'モールに出店せず自社開発のシステムで運営しているため、モールの手数料がかかりません。'
+         . '銀行振込は在庫と納期を確かめてからのお振込み、カードは Stripe の決済画面です。見積書・請求書・領収書の発行とインボイスに対応し、大学・研究機関の後払いもできます。'
+         . '掲載していない商品もお見積もりします。';
 }
 
 /**
