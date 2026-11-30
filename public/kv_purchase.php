@@ -283,6 +283,7 @@ function kv_admin_po(): void
             kv_db()->prepare('INSERT INTO purchase_orders (order_id,supplier,po_no,created_at,sent_at,sent_to,cc,subject,body,lines,comment,total,ok) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
                    ->execute([$id, $code, $poNo, date('Y-m-d H:i:s'), date('Y-m-d H:i:s'), $to, $cc, $subj, $body, json_encode($lines, JSON_UNESCAPED_UNICODE), $comment, $total, $ok ? 1 : 0]);
             kv_log($id, 'po', ($ok ? '発注書を送りました: ' : '発注書を送れませんでした: ') . $poNo . ' → ' . $to . '（' . number_format($total) . '円）');
+            if ($ok && function_exists('kv_docs_sync')) { kv_docs_sync($id); }   // 発注済で納品書（カードは請求書も・2026-11-30）
             header('Location: ?a=order&id=' . $id . '&po_sent=' . ($ok ? 1 : 0));
             return;
         }

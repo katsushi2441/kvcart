@@ -88,6 +88,8 @@ function kv_route(string $path, int $page): void
         case '/cart/pay':      kv_page_pay(); return;        // カード決済のやり直し
         case '/cart/resume':   kv_page_cart_resume(); return;   // 決済画面の期限切れメールの再開リンク（kv_stripe.php・2026-11-28）
         case '/member':        kv_page_member(); return;     // マイページ（kv_member.php・2026-11-22）
+        case '/order':         kv_page_order_view(); return;   // お客様の注文の確認ページ（kv_docs.php・2026-11-30）
+        case '/order/doc':     kv_page_order_doc(); return;    // 請求書・納品書・領収書の PDF
         case '/member/login':
         case '/member-login':  kv_page_member_login(); return;   // /member-login はおちゃのこネット時代の会員ログインのURL
         case '/member/auth':   kv_page_member_auth(); return;    // メールのログイン用リンク

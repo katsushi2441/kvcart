@@ -458,6 +458,7 @@ function kv_admin_order(): void
     echo '<p class="src">IP ' . kv_e($o['ip'] ?? '') . '　<a href="?a=blacklist&email=' . rawurlencode((string)$o['email']) . '&name=' . rawurlencode((string)$o['name'])
        . '&tel=' . rawurlencode((string)$o['tel']) . '&ip=' . rawurlencode((string)($o['ip'] ?? '')) . '">この購入者をブラックリストに登録</a></p>';
     if (isset($_GET['po_sent'])) { echo (int)$_GET['po_sent'] ? '<div class="note">発注書を送りました。</div>' : '<div class="alert">発注書を送れませんでした。宛先とメールの設定を確かめてください。</div>'; }
+    echo kv_admin_docs_panel($o);   // お客様の確認ページと発行済みの書類（2026-11-30）
     echo kv_admin_doc_panel($o);
     echo kv_admin_po_panel($o);
     if ((int)$o['cancelled'] === 1) { echo '<div class="alert">この受注はキャンセルされています。</div>'; }

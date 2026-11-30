@@ -192,6 +192,7 @@ function kv_order_flag(int $oid, string $flag, bool $on, bool $send_mail = false
     $st = kv_db()->prepare("UPDATE orders SET $col=?, $at=? WHERE id=?");
     $st->execute([$on ? 1 : 0, $on ? date('Y-m-d H:i:s') : null, $oid]);
     kv_log($oid, $flag, KV_FLAGS[$flag] . ($on ? 'の処理を完了にしました' : 'の完了を取り消しました'));
+    if ($on && function_exists('kv_docs_sync')) { kv_docs_sync($oid); }   // 入金済みで領収書（2026-11-30）
     if ($on && $send_mail) {
         kv_mail_send($oid, 'flag_' . $flag);
     }
@@ -382,6 +383,7 @@ function kv_mail_send_text(int $oid, string $to, string $cc, string $subj, strin
     kv_db()->prepare('INSERT INTO order_mails (order_id,at,to_addr,cc,subject,body,ok,kind) VALUES (?,?,?,?,?,?,?,?)')
            ->execute([$oid, date('Y-m-d H:i:s'), $to, $cc, $subj, $body, $ok ? 1 : 0, $kind]);
     kv_log($oid, 'mail', ($ok ? '送信' : '送信できず') . ': ' . $subj . ' → ' . $to . ($cc !== '' ? '（Cc ' . $cc . '）' : ''));
+    if ($ok && function_exists('kv_docs_sync')) { kv_docs_from_attachments($oid, $attach); kv_docs_sync($oid); }   // 振込先を案内したら請求書（2026-11-30）
     return (bool)$ok;
 }
 
@@ -443,6 +445,10 @@ function kv_mail_render_text(int $oid, string $subj, string $body): array
         '{email}' => kv_shop('email'),
     ];
     $body = strtr($body, $map);
+    // お客様の確認ページ（注文の内容と、発行した請求書・納品書・領収書のダウンロード・2026-11-30）
+    if ($o && function_exists('kv_docs_mail_line') && strpos($body, '/order?t=') === false) {
+        try { $body = rtrim($body) . "\n\n" . kv_docs_mail_line($oid) . "\n"; } catch (Throwable $e) { error_log('kvcart order url: ' . $e->getMessage()); }
+    }
     // 設定の mail_footer（任意）を、お客様へのメールすべての末尾に付ける（会社の他事業の案内など）
     $footer = trim(kv_shop('mail_footer'));
     if ($footer !== '') { $body = rtrim($body) . "\n\n" . $footer . "\n"; }
@@ -467,6 +473,7 @@ function kv_mail_send(int $oid, string $key): bool
     kv_log($oid, 'mail', ($ok ? '送信' : '送信できず') . ': ' . $key . ' → ' . $o['email']);
     kv_db()->prepare('INSERT INTO order_mails (order_id,at,to_addr,cc,subject,body,ok,kind) VALUES (?,?,?,?,?,?,?,?)')
            ->execute([$oid, date('Y-m-d H:i:s'), $o['email'], '', $subj, $body, $ok ? 1 : 0, kv_mail_kind($key)]);
+    if ($ok && function_exists('kv_docs_sync')) { kv_docs_sync($oid); }
     if (in_array($key, ['order_received', 'order_paid_card'], true) && $from !== '') {
         // 店にも同じ内容を送る（新しい注文に気づけるように）。カード払いは決済が終わってから
         $note = (!empty($o['bl_note']) ? "【ブラックリストに一致】" . $o['bl_note'] . "\n" : '')
@@ -485,3 +492,4 @@ function kv_mail_send(int $oid, string $key): bool
 require_once __DIR__ . '/kv_ops.php';   // ブラックリスト・お問い合わせ・帳票（2026-11-17）
 require_once __DIR__ . '/kv_stock.php';   // 在庫管理（2026-11-17）
 require_once __DIR__ . '/kv_member.php';   // 会員（メールのリンクでログイン・2026-11-22）
+require_once __DIR__ . '/kv_docs.php';   // お客様の確認ページと、請求書・納品書・領収書の発行（2026-11-30）

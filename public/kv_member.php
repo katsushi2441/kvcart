@@ -537,6 +537,7 @@ function kv_page_member(): void
            . '<ul style="margin:8px 0 8px 18px">';
         foreach ($o['items'] as $it) { echo '<li>' . kv_e($it['name']) . ' × ' . (int)$it['qty'] . '</li>'; }
         echo '</ul>' . ($o['ship'] !== '' ? '<div class="src">お届け先: ' . kv_e($o['ship']) . '</div>' : '')
+           . ($o['src'] === 'kv' && function_exists('kv_order_view_url') ? '<p style="margin:8px 0"><a href="' . kv_e(kv_order_view_url((int)$o['id'])) . '">ご注文の確認・請求書などの書類</a></p>' : '')
            . '<form method="post" style="margin-top:8px">' . $csrf . '<input type="hidden" name="act" value="reorder">'
            . '<input type="hidden" name="src" value="' . $o['src'] . '"><input type="hidden" name="id" value="' . $o['id'] . '">'
            . '<button class="btn ghost" type="submit">この注文と同じ商品をカートに入れる</button></form></details>';
