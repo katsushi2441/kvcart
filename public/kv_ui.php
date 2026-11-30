@@ -374,6 +374,7 @@ function kv_footer(): void
        . ' ・ <a href="' . kv_url('contact') . '">お問い合わせ</a></p>'
        . '<p><a href="' . kv_url('page/1') . '">' . kv_e(kv_shop('name')) . 'について</a>'
        . ' ・ <a href="' . kv_url('makers') . '">メーカー一覧</a>'
+       . (function_exists('kv_guides') && kv_guides() ? ' ・ <a href="' . kv_url('guide') . '">ブログ・選び方ガイド</a>' : '')
        . (kv_is_xdirect() ? ' ・ <a href="' . kv_url('supplier') . '">商材募集（メーカー・問屋さまへ）</a>'
                           . ' ・ <a href="' . kv_url('why-low-price') . '">Amazon・楽天より安くできる理由</a>'
                           . (function_exists('kv_systems') && kv_systems() ? ' ・ <a href="' . kv_url('business-systems') . '">業務システム（買い切り）</a>' : '') : '') . '</p>'
