@@ -952,7 +952,8 @@ function kv_sitemap(): void
         $u[] = ['/product/' . (int)$r['id'], (string)$r['updated_at'], $ok ? kv_abs($im) : ''];
     }
     foreach ($db->query("SELECT maker_id, MAX(updated_at) m FROM products WHERE hidden=0 AND maker_id IS NOT NULL GROUP BY maker_id") as $r) {
-        $u[] = ['/product-group/' . (int)$r['maker_id'], (string)$r['m']];
+        // ページの作り（題名・説明文）を変えた日より前にしない（kv_page_group を直したらここも直す・2026-11-30 題名を「…N点の通販」に）
+        $u[] = ['/product-group/' . (int)$r['maker_id'], max((string)$r['m'], '2026-11-30')];
     }
     foreach ($db->query("SELECT category_id, MAX(updated_at) m FROM products WHERE hidden=0 AND category_id IS NOT NULL GROUP BY category_id") as $r) {
         $u[] = ['/product-list/' . (int)$r['category_id'], (string)$r['m']];
