@@ -42,13 +42,21 @@ if (KV_BASE !== '' && strpos($path, KV_BASE) === 0) {
     $path = substr($path, strlen(KV_BASE));
 }
 $path = '/' . trim($path, '/');
+$origPath = $path;   // /phone/… の転送の判定に使う（下で /phone を外す前の住所）
 // おちゃのこネット時代の URL を、同じ中身のページとして出す（2026-11-18）。
 // 検索結果に残っているスマホ用の /phone/… と、/product-group/<ID>/0/photo?page=2 のような並べ替え付きの形。
-// リダイレクトはせず、そのまま表示する。canonical は各ページが /product/<ID> などの正規の形で出す。
+// 並べ替え付きの形はそのまま表示し、canonical は各ページが /product/<ID> などの正規の形で出す（/phone/… は下で 301）。
 if (preg_match('#^/phone(/.*)?$#', $path, $m)) { $path = $m[1] ?? '/'; if ($path === '') { $path = '/'; } }
 if (preg_match('#^/(product-group|product-list)/(\d+)/.+$#', $path, $m)) { $path = '/' . $m[1] . '/' . $m[2]; }
 if ($path === '/category') { $path = '/makers'; }
 $page = max(1, (int)($_GET['p'] ?? ($_GET['page'] ?? 1)));
+// 旧スマホ用の /phone/… は、正規の住所へ 301 で転送する（2026-11-30 ユーザー指示「301で」）。
+// Googlebot の読みに来る回数の約3割（11/16〜30 で 5.4万回）が /phone/ に使われ、商品ページが読まれにくくなっていたため。
+// 転送先は上で /phone を外して整えた住所（/product/<ID>・/product-group/<ID>・/makers など）。続きのページは ?p= を付ける。
+if (preg_match('#^/phone(/|$)#', $origPath) && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
+    header('Location: ' . kv_url(ltrim($path, '/')) . ($page > 1 ? '?p=' . $page : ''), true, 301);
+    exit;
+}
 
 try {
     kv_route($path, $page);
