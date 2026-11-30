@@ -51,22 +51,23 @@ function kv_guides(): array
 function kv_page_guide_index(): void
 {
     $g = kv_guides();
-    kv_head('ブログ・選び方ガイドと機種別の交換部品', '取り扱いメーカーの知られざる実績や業務用の機械の選び方のブログ、計測機器・店舗機器などの選び方、UPS など機種ごとの交換部品（交換用バッテリーなど）をまとめています。', '/guide');
-    echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › ガイド</nav><h1>ブログ・選び方ガイドと機種別の交換部品</h1>';
+    $blogs = kv_guide_blogs();
+    $o = kv_origin();
+    $ld = ['@context' => 'https://schema.org', '@graph' => [
+        ['@type' => 'Blog', 'name' => 'X-Direct ブログ', 'url' => $o . '/guide', 'inLanguage' => 'ja',
+         'publisher' => ['@type' => 'Organization', 'name' => kv_shop('company')],
+         'blogPost' => array_values(array_map(fn($s, $d) => ['@type' => 'BlogPosting', 'headline' => (string)$d['title'], 'url' => $o . '/guide/' . $s,
+             'datePublished' => (string)($d['date'] ?? ''), 'image' => (string)($d['image'] ?? '')], array_keys(array_slice($blogs, 0, 30, true)), array_slice($blogs, 0, 30, true)))],
+        ['@type' => 'BreadcrumbList', 'itemListElement' => [['@type' => 'ListItem', 'position' => 1, 'name' => 'トップ', 'item' => $o . '/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'X-Direct ブログ']]]]];
+    kv_head('X-Direct ブログ｜取り扱いメーカーの実績と、業務用の機械の選び方', '工具・機械・厨房機器の通販 X-Direct のブログです。取り扱っているメーカーの知られざる実績（はやぶさの電池・国際宇宙ステーション・省エネ大賞など）や、業務用の機械の選び方、計測機器の選び方、UPS など機種ごとの交換部品をまとめています。', '/guide',
+        ['jsonld' => $ld, 'image' => $blogs ? (string)(reset($blogs)['image'] ?? '') : '']);
+    echo kv_guide_blog_css() . '<div class="wrap">' . kv_guide_blog_index_html($blogs);
     foreach (['blog', 'guide', 'parts'] as $kind) {
         $list = array_filter($g, fn($d) => ($d['kind'] ?? 'guide') === $kind);
         if (!$list) { continue; }
-        if ($kind === 'blog') {
-            uasort($list, fn($a, $b) => strcmp((string)($b['date'] ?? ''), (string)($a['date'] ?? '')) ?: strcmp((string)$a['title'], (string)$b['title']));
-            echo '<h2>' . kv_e(kv_guide_kind_label($kind)) . '</h2><p class="src">取り扱っているメーカーの知られざる実績や、業務用の機械の選び方をまとめています。</p><div class="panel"><ul>';
-            foreach ($list as $s => $d) {
-                echo '<li><a href="' . kv_url('guide/' . $s) . '">' . kv_e($d['title']) . '</a>'
-                   . '<div class="src">' . kv_e((string)($d['date'] ?? '')) . (!empty($d['desc']) ? '　' . kv_e(mb_substr((string)$d['desc'], 0, 90)) . '…' : '') . '</div></li>';
-            }
-            echo '</ul></div>';
-            continue;
-        }
-        echo '<h2>' . kv_e(kv_guide_kind_label($kind)) . '</h2><div class="panel"><ul>';
+        if ($kind === 'blog') { continue; }   // ブログは上の kv_guide_blog_index_html() で出す
+        echo '<h2 class="xbh2" id="' . $kind . '">' . ($kind === 'guide' ? '品目別の選び方ガイド' : '機種別の交換部品') . '</h2><div class="panel"><ul>';
         foreach ($list as $s => $d) {
             echo '<li><a href="' . kv_url('guide/' . $s) . '">' . kv_e($d['title']) . '</a>'
                . ($kind === 'guide' && !empty($d['desc']) ? '<div class="src">' . kv_e($d['desc']) . '</div>' : '') . '</li>';
@@ -89,6 +90,7 @@ function kv_page_guide(string $slug): void
         kv_footer();
         return;
     }
+    if (kv_guide_is_blog($d)) { kv_page_guide_blog($slug, $d); return; }
     $o = kv_origin();
     $faq = array_values(array_filter((array)($d['faq'] ?? []), fn($x) => !empty($x['q']) && !empty($x['a'])));
     $prods = [];
@@ -168,4 +170,171 @@ function kv_guide_links(int $mid, int $pid = 0): string
             array_keys($list), $list)) . $more . '</p>';
     }
     return $out;
+}
+
+/* ---------------------------------------------------------------- X-Direct ブログ（kind=blog）の見た目（2026-11-30）
+ * ユーザー「vibeblogみたいに、一覧ページも、記事ページもちゃんとデザインして」。exbridge.jp/vibeblog/ と同じ組み立て:
+ *   一覧 = 小見出し・題・本数・記事を探す・種類で絞る・見出し画像つきのカード／記事 = 見出し画像・題・日付と読む時間・書いた人・
+ *   要約の箱・共有（タイトルとURLをコピー・Xで共有）・この記事の答え・本文・紹介した商品・ほかの記事・書いた人。
+ * 共有の文面は【X-Direct ブログ】＋題＋概要＋URL（URLだけにしない）。 */
+
+/** ブログ記事だけ（新しい順）。 */
+function kv_guide_blogs(): array
+{
+    $b = array_filter(kv_guides(), fn($d) => kv_guide_is_blog($d));
+    uasort($b, fn($x, $y) => strcmp((string)($y['date'] ?? ''), (string)($x['date'] ?? '')) ?: strcmp((string)$x['title'], (string)$y['title']));
+    return $b;
+}
+
+/** ブログの種類（表示の順）。 */
+function kv_guide_blog_cats(): array
+{
+    return ['メーカーの話', '選び方', '取り扱いメーカー', 'ニュースと備え', 'お知らせ'];
+}
+
+function kv_guide_date_ja(string $d): string
+{
+    return preg_replace('/^(\d{4})-0?(\d{1,2})-0?(\d{1,2})$/', '$1年$2月$3日', $d) ?? $d;
+}
+
+function kv_guide_blog_css(): string
+{
+    return '<style>
+.xbh{margin:8px 0 18px}.xbh .k{font-size:12px;font-weight:800;color:#0a7f78;letter-spacing:.08em}
+.xbh h1{font-size:clamp(26px,4.6vw,40px);margin:6px 0 8px;line-height:1.3}.xbh p{margin:0;color:#475569;line-height:1.8}
+.xbtop{display:grid;gap:18px}@media(min-width:980px){.xbtop{grid-template-columns:1fr 320px;align-items:start}}
+.xbsearch{width:100%;box-sizing:border-box;padding:13px 16px;border:2px solid #f59e0b;border-radius:12px;font-size:16px;margin:12px 0 10px;background:#fff}
+.xbchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.xbchips button{border:1px solid #cfe3e1;background:#fff;color:#0f3d3a;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.xbchips button.on{background:#0a7f78;color:#fff;border-color:#0a7f78}
+.xbh2{font-size:21px;border-left:5px solid #0a7f78;padding-left:10px;margin:26px 0 14px}
+.xbgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.xbcard{display:flex;flex-direction:column;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;transition:box-shadow .15s,transform .15s}
+.xbcard:hover{box-shadow:0 8px 24px rgba(15,61,58,.12);transform:translateY(-2px)}
+.xbcard img{width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;display:block;background:#eef5f4}
+.xbcard .b{padding:12px 14px 16px}.xbcard .m{font-size:12px;color:#0a7f78;font-weight:700;margin-bottom:6px}
+.xbcard .m span{display:inline-block;background:#e6f4f2;border-radius:6px;padding:1px 7px;margin-right:6px}
+.xbcard b{display:block;font-size:16px;line-height:1.55;color:#0f172a}.xbcard .d{font-size:13px;color:#64748b;line-height:1.7;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.xbside{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px}
+.xbme{display:flex;gap:12px;align-items:center}.xbme img{width:64px;height:64px;border-radius:12px;object-fit:cover;background:#f1f5f9}
+.xbme b{font-size:16px}.xbme small{display:block;color:#64748b;font-size:12px}
+.xbside p{font-size:13px;line-height:1.8;color:#475569;margin:10px 0}.xbside a.l{display:flex;justify-content:space-between;border:1.5px solid #0f172a;border-radius:10px;padding:9px 12px;margin-top:8px;font-weight:700;font-size:14px;color:#0f172a;text-decoration:none}
+.xbside a.l span{color:#f59e0b}.xbside ul{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.7}
+.xbart{display:grid;gap:24px}@media(min-width:1000px){.xbart{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.xbart aside{position:sticky;top:12px}}
+.xbeye{width:100%;height:auto;border-radius:14px;display:block;border:1px solid #e2e8f0}
+.xbtitle{font-size:clamp(22px,3.6vw,32px);line-height:1.45;margin:18px 0 10px}
+.xbmeta{font-size:13px;color:#64748b;display:flex;flex-wrap:wrap;gap:6px 14px}.xbmeta a{color:#0a7f78}
+.xbby{display:flex;align-items:center;gap:8px;font-size:13px;color:#475569;margin:10px 0}.xbby img{width:28px;height:28px;border-radius:50%}
+.xbdesc{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;color:#475569;line-height:1.85;font-size:15px}
+.xbshare{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.xbshare button,.xbshare a{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #0a7f78;background:#fff;color:#0a7f78;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+.xbshare a.x{border-color:#0f172a;color:#0f172a}
+.xbans{border-left:5px solid #0a7f78;background:#effaf8;border-radius:10px;padding:14px 18px;margin:18px 0}.xbans .k{font-size:12px;font-weight:800;color:#0a7f78}.xbans h2{font-size:18px;margin:4px 0 6px;border:0;padding:0}.xbans p{margin:0;line-height:1.85}
+.xbbody{font-size:16px;line-height:1.95;color:#1e293b}.xbbody h2{font-size:21px;border-left:5px solid #0a7f78;padding:2px 0 2px 12px;margin:36px 0 14px;line-height:1.5}
+.xbbody h3{font-size:18px;margin:26px 0 10px}.xbbody p{margin:0 0 16px}.xbbody ul,.xbbody ol{padding-left:22px;margin:0 0 16px}.xbbody li{margin:4px 0}
+.xbbody img{max-width:100%;height:auto;border-radius:10px}.xbbody blockquote{margin:16px 0;padding:12px 16px;background:#f8fafc;border-left:4px solid #94a3b8;color:#334155}
+.xbbody table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:14px}.xbbody th,.xbbody td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left}
+.xbbody a{color:#0a7f78;word-break:break-word}
+</style>';
+}
+
+/** 書いた人の欄（一覧・記事の右）。 */
+function kv_guide_blog_author(): string
+{
+    return '<div class="xbside"><div class="xbme"><img src="https://kurage.exbridge.jp/images/bittensorman.webp" width="64" height="64" alt="小嶋 篤"><div><small>書いている人</small><b>小嶋 篤</b><small>' . kv_e(kv_shop('company')) . ' 代表取締役</small></div></div>'
+         . '<p>名古屋で、工具・機械・厨房機器の通販 ' . kv_e(kv_shop('name')) . ' を運営しています。メーカー・仕入先から直送する新品の正規品を、AIで運営する自社のシステムで扱っています。このブログでは、取り扱っているメーカーの話や、業務用の機械の選び方を書いています。</p>'
+         . '<a class="l" href="' . kv_url('why-low-price') . '">' . kv_e(kv_shop('name')) . 'が安くできる理由<span>→</span></a>'
+         . '<a class="l" href="' . kv_url('makers') . '">メーカーから商品を探す<span>→</span></a>'
+         . '<a class="l" href="' . kv_url('contact') . '">型番が分からないときは相談<span>→</span></a></div>';
+}
+
+/** カード1枚。 */
+function kv_guide_blog_card(string $s, array $d): string
+{
+    $img = (string)($d['image'] ?? '');
+    return '<a class="xbcard" href="' . kv_url('guide/' . $s) . '" data-cat="' . kv_e((string)($d['category'] ?? '')) . '" data-q="' . kv_e(mb_strtolower((string)$d['title'] . ' ' . (string)($d['desc'] ?? '') . ' ' . implode(' ', (array)($d['tags'] ?? [])))) . '">'
+         . ($img !== '' ? '<img src="' . kv_e($img) . '" width="1200" height="630" alt="' . kv_e((string)$d['title']) . '" loading="lazy" decoding="async">' : '')
+         . '<div class="b"><div class="m">' . (!empty($d['category']) ? '<span>' . kv_e((string)$d['category']) . '</span>' : '') . kv_e(kv_guide_date_ja((string)($d['date'] ?? ''))) . '</div>'
+         . '<b>' . kv_e((string)$d['title']) . '</b><div class="d">' . kv_e((string)($d['desc'] ?? '')) . '</div></div></a>';
+}
+
+/** 一覧の上の部分（ブログ）。 */
+function kv_guide_blog_index_html(array $blogs): string
+{
+    $h = '<nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › X-Direct ブログ</nav>'
+       . '<div class="xbtop"><div><div class="xbh"><div class="k">X-Direct ブログ ・ ' . kv_e(kv_shop('company')) . '（名古屋）</div>'
+       . '<h1>X-Direct ブログ</h1><p>取り扱っているメーカーの知られざる実績や、業務用の機械の選び方を書いています。現在 <b>' . count($blogs) . '本</b>。'
+       . '品目ごとの選び方は<a href="#guide">選び方ガイド</a>、UPS などの交換用バッテリーは<a href="#parts">機種別の交換部品</a>へ。</p></div>'
+       . '<input class="xbsearch" id="xbq" type="search" placeholder="キーワードで記事を探す（例：はやぶさ、高圧洗浄機、インバーター）" aria-label="記事を探す">'
+       . '<div class="xbchips" id="xbcat"><button type="button" class="on" data-c="">すべて</button>';
+    $have = array_count_values(array_map(fn($d) => (string)($d['category'] ?? ''), $blogs));
+    foreach (kv_guide_blog_cats() as $c) { if (!empty($have[$c])) { $h .= '<button type="button" data-c="' . kv_e($c) . '">' . kv_e($c) . '（' . $have[$c] . '）</button>'; } }
+    $h .= '</div></div>' . kv_guide_blog_author() . '</div><h2 class="xbh2">新しい記事</h2><div class="xbgrid" id="xbgrid">';
+    foreach ($blogs as $s => $d) { $h .= kv_guide_blog_card((string)$s, $d); }
+    $h .= '</div><p id="xbnone" class="src" style="display:none">当てはまる記事がありません。</p>'
+        . '<script>(function(){var q=document.getElementById("xbq"),c="",cs=document.querySelectorAll("#xbcat button"),cards=document.querySelectorAll("#xbgrid .xbcard"),no=document.getElementById("xbnone");'
+        . 'function f(){var w=(q.value||"").toLowerCase().split(/\\s+/).filter(Boolean),n=0;cards.forEach(function(e){var ok=(!c||e.dataset.cat===c)&&w.every(function(x){return e.dataset.q.indexOf(x)>=0});e.style.display=ok?"":"none";if(ok)n++});no.style.display=n?"none":""}'
+        . 'q.addEventListener("input",f);cs.forEach(function(b){b.addEventListener("click",function(){cs.forEach(function(x){x.classList.remove("on")});b.classList.add("on");c=b.dataset.c;f()})})})();</script>';
+    return $h;
+}
+
+/** ブログ記事1本（/guide/<slug>）。 */
+function kv_page_guide_blog(string $slug, array $d): void
+{
+    $o = kv_origin(); $path = '/guide/' . $slug; $url = $o . $path;
+    $date = (string)($d['date'] ?? ''); $img = (string)($d['image'] ?? ''); $title = (string)$d['title']; $desc = (string)($d['desc'] ?? '');
+    $prods = [];
+    foreach ((array)($d['products'] ?? []) as $pid) { if ($p = kv_product((int)$pid)) { $prods[] = $p; } }
+    $ans = is_array($d['answer'] ?? null) && !empty($d['answer']['q']) ? $d['answer'] : null;
+    $graph = ['@context' => 'https://schema.org', '@graph' => array_values(array_filter([
+        array_filter(['@type' => 'BlogPosting', 'headline' => $title, 'description' => $desc, 'url' => $url, 'mainEntityOfPage' => $url,
+         'image' => $img ?: null, 'datePublished' => $date ?: null, 'dateModified' => $date ?: null, 'inLanguage' => 'ja',
+         'keywords' => !empty($d['keyword']) ? (string)$d['keyword'] : null,
+         'author' => ['@type' => 'Person', 'name' => '小嶋 篤', 'jobTitle' => '代表取締役', 'worksFor' => ['@type' => 'Organization', 'name' => kv_shop('company')]],
+         'publisher' => ['@type' => 'Organization', 'name' => kv_shop('company'), 'logo' => ['@type' => 'ImageObject', 'url' => kv_abs('img/brand/favicon.png')]],
+         'isPartOf' => ['@type' => 'Blog', 'name' => 'X-Direct ブログ', 'url' => $o . '/guide']], fn($v) => $v !== null),
+        ['@type' => 'BreadcrumbList', 'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'トップ', 'item' => $o . '/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'X-Direct ブログ', 'item' => $o . '/guide'],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $title]]],
+        $ans ? ['@type' => 'FAQPage', 'mainEntity' => [['@type' => 'Question', 'name' => (string)$ans['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => (string)$ans['a']]]]] : null,
+    ]))];
+    kv_head($title, $desc, $path, ['jsonld' => $graph, 'image' => $img, 'og_type' => 'article']);
+    $copy = '【X-Direct ブログ】' . $title . "\n" . mb_substr($desc, 0, 80) . (mb_strlen($desc) > 80 ? '…' : '') . "\n" . $url;
+    $xurl = 'https://x.com/intent/post?text=' . rawurlencode('【X-Direct ブログ】' . $title) . '&url=' . rawurlencode($url);
+    echo kv_guide_blog_css() . '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › <a href="' . kv_url('guide') . '">X-Direct ブログ</a> › ' . kv_e(mb_strimwidth($title, 0, 60, '…')) . '</nav>'
+       . '<div class="xbart"><article>'
+       . ($img !== '' ? '<img class="xbeye" src="' . kv_e($img) . '" width="1200" height="630" alt="' . kv_e($title) . '" fetchpriority="high">' : '')
+       . '<h1 class="xbtitle">' . kv_e($title) . '</h1>'
+       . '<div class="xbmeta"><span>' . kv_e(kv_guide_date_ja($date)) . '</span><span>約' . (int)($d['minutes'] ?? 5) . '分で読めます</span>'
+       . (!empty($d['category']) ? '<span>' . kv_e((string)$d['category']) . '</span>' : '') . (!empty($d['keyword']) ? '<span>' . kv_e((string)$d['keyword']) . '</span>' : '') . '</div>'
+       . '<div class="xbby"><img src="https://kurage.exbridge.jp/images/bittensorman.webp" width="28" height="28" alt="">書いた人 <b>小嶋 篤</b>・' . kv_e(kv_shop('company')) . ' 代表取締役</div>'
+       . ($desc !== '' ? '<div class="xbdesc">' . kv_e($desc) . '</div>' : '')
+       . '<div class="xbshare"><button type="button" data-copy="' . kv_e($copy) . '" onclick="var b=this,t=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent=\'コピーしました\'},function(){var a=document.createElement(\'textarea\');a.value=t;document.body.appendChild(a);a.select();document.execCommand(\'copy\');a.remove();b.textContent=\'コピーしました\'})">タイトルとURLをコピー</button>'
+       . '<a class="x" href="' . kv_e($xurl) . '" target="_blank" rel="noopener">Xで共有</a></div>'
+       . ($ans ? '<section class="xbans"><div class="k">この記事の答え</div><h2>' . kv_e((string)$ans['q']) . '</h2><p>' . kv_e((string)$ans['a']) . '</p></section>' : '')
+       . '<div class="xbbody">' . (string)($d['html'] ?? '') . '</div>';
+    if ($prods) {
+        echo '<h2 class="xbh2">この記事で紹介した商品</h2><div class="grid">';
+        foreach ($prods as $p) { kv_card($p); }
+        echo '</div>';
+    }
+    $mk = [];
+    foreach ((array)($d['related_makers'] ?? []) as $mid) { if ($m = kv_maker((int)$mid)) { $mk[] = $m; } }
+    if ($mk) {
+        echo '<p>' . implode('　', array_map(fn($m) => '<a class="btn ghost" href="' . kv_url('product-group/' . (int)$m['id']) . '">' . kv_e($m['name']) . 'の商品一覧</a>', $mk)) . '</p>';
+    }
+    // ほかの記事: 同じ種類を先に、そのあと新しい順で6本
+    $all = kv_guide_blogs(); unset($all[$slug]);
+    $cat = (string)($d['category'] ?? '');
+    uasort($all, fn($x, $y) => (((string)($y['category'] ?? '') === $cat) <=> ((string)($x['category'] ?? '') === $cat)) ?: strcmp((string)($y['date'] ?? ''), (string)($x['date'] ?? '')));
+    if ($all) {
+        echo '<h2 class="xbh2">ほかの記事</h2><div class="xbgrid">';
+        foreach (array_slice($all, 0, 6, true) as $s => $x) { echo kv_guide_blog_card((string)$s, $x); }
+        echo '</div><p style="margin-top:14px"><a class="btn" href="' . kv_url('guide') . '">X-Direct ブログの記事一覧</a></p>';
+    }
+    echo '</article><aside>' . kv_guide_blog_author();
+    $recent = array_slice(kv_guide_blogs(), 0, 6, true);
+    echo '<div class="xbside" style="margin-top:14px"><b>新しい記事</b><ul>';
+    foreach ($recent as $s => $x) { echo '<li><a href="' . kv_url('guide/' . $s) . '">' . kv_e(mb_strimwidth((string)$x['title'], 0, 64, '…')) . '</a></li>'; }
+    echo '</ul></div></aside></div></div>';
+    kv_footer();
 }
