@@ -48,7 +48,7 @@ $origPath = $path;   // /phone/… の転送の判定に使う（下で /phone �
 // 並べ替え付きの形はそのまま表示し、canonical は各ページが /product/<ID> などの正規の形で出す（/phone/… は下で 301）。
 if (preg_match('#^/phone(/.*)?$#', $path, $m)) { $path = $m[1] ?? '/'; if ($path === '') { $path = '/'; } }
 if (preg_match('#^/(product-group|product-list)/(\d+)/.+$#', $path, $m)) { $path = '/' . $m[1] . '/' . $m[2]; }
-if ($path === '/category') { $path = '/makers'; }
+// /category は分類の一覧（2026-11-30 までメーカー一覧へ回していた。ユーザー「分類の一覧は？」）
 $page = max(1, (int)($_GET['p'] ?? ($_GET['page'] ?? 1)));
 // 旧スマホ用の /phone/… は、正規の住所へ 301 で転送する（2026-11-30 ユーザー指示「301で」）。
 // Googlebot の読みに来る回数の約3割（11/16〜30 で 5.4万回）が /phone/ に使われ、商品ページが読まれにくくなっていたため。
@@ -86,6 +86,7 @@ function kv_route(string $path, int $page): void
         case '/llms.txt':    kv_llms(); return;
         case '/':         kv_page_top(); return;
         case '/makers':   kv_page_makers(); return;
+        case '/category': kv_page_categories(); return;   // 分類の一覧（2026-11-30）
         case '/search':   kv_page_search($page); return;
         // 購入手続き。**おちゃのこネットと同じURL・同じ4段**にする
         case '/cart':          kv_page_cart(); return;
@@ -242,6 +243,15 @@ function kv_page_top(): void
            . ' <span class="src">' . number_format((int)$mk['cnt']) . '</span></a>';
     }
     echo '</div>';
+    // 分類から探す（2026-11-30 ユーザー「分類の一覧は？」）。品名の入口にした分類（kv_data/category_seo.json）を先に、残りは点数の多い順に40まで
+    $cl = kv_categories_list();
+    if ($cl) {
+        echo '<h2>分類から探す</h2><div class="makers">';
+        foreach (array_slice($cl, 0, 40) as $c) {
+            echo '<a href="' . kv_url('product-list/' . (int)$c['id']) . '">' . kv_e($c['name']) . ' <span class="src">' . number_format((int)$c['n']) . '</span></a>';
+        }
+        echo '</div>' . (count($cl) > 40 ? '<p><a href="' . kv_url('category') . '">すべての分類（' . count($cl) . '）を見る</a></p>' : '');
+    }
     // 人気商品＝Google でよく探されている販売中の商品（2026-11-17 ユーザー指示）。
     // kv_data/search_popular.json（店ごとに Search Console の数字から作る）が無い店では出さない
     $sp = kv_search_popular(16);
@@ -384,6 +394,32 @@ function kv_sales_lists(int $n = 12): array
     $popular = $rows;
     usort($popular, fn($a, $b) => [$b[1]['orders'], $b[1]['qty'], $b[1]['last']] <=> [$a[1]['orders'], $a[1]['qty'], $a[1]['last']]);
     return [array_slice($recent, 0, $n), array_slice($popular, 0, $n)];
+}
+
+/** 表示中の商品がある分類（品名の入口にした分類を先に、残りは点数の多い順）。 */
+function kv_categories_list(): array
+{
+    static $l = null;
+    if ($l !== null) { return $l; }
+    $seo = is_file(KV_DATA . '/category_seo.json') ? (json_decode((string)file_get_contents(KV_DATA . '/category_seo.json'), true) ?: []) : [];
+    $l = kv_db()->query('SELECT c.id, c.name, COUNT(*) AS n FROM products p JOIN categories c ON c.id=p.category_id WHERE p.hidden=0 GROUP BY c.id ORDER BY n DESC')->fetchAll();
+    usort($l, fn($a, $b) => [isset($seo[(string)$b['id']]), (int)$b['n']] <=> [isset($seo[(string)$a['id']]), (int)$a['n']]);
+    return $l;
+}
+
+/** /category 分類の一覧（2026-11-30）。 */
+function kv_page_categories(): void
+{
+    $cl = kv_categories_list();
+    kv_head('分類から探す（' . count($cl) . '分類）', '機械工具・ポンプ・コンプレッサー・発電機・厨房機器など、X-Direct で取り扱っている商品の分類の一覧です。', '/category');
+    echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › 分類の一覧</nav>'
+       . '<h1>分類から探す</h1><p class="lead">取り扱っている商品の分類です（' . count($cl) . '分類）。数字は取扱点数です。'
+       . '<a href="' . kv_url('makers') . '">メーカーから探す</a>こともできます。</p><div class="makers">';
+    foreach ($cl as $c) {
+        echo '<a href="' . kv_url('product-list/' . (int)$c['id']) . '">' . kv_e($c['name']) . ' <span class="src">' . number_format((int)$c['n']) . '</span></a>';
+    }
+    echo '</div></div>';
+    kv_footer();
 }
 
 function kv_page_makers(): void
@@ -1026,6 +1062,7 @@ function kv_sitemap(): void
     foreach (['/makers', '/info', '/help', '/terms', '/privacy', '/page/1', '/page/16'] as $sp) {
         $u[] = [$sp, '2026-11-15'];
     }
+    $u[] = ['/category', '2026-11-30'];   // 分類の一覧（2026-11-30）
     if (kv_is_xdirect()) { $u[] = ['/supplier', '2026-11-16']; $u[] = ['/why-low-price', '2026-11-17']; }
     if (kv_systems()) { $u[] = ['/business-systems', '2026-11-17']; }
     if (kv_guides()) {
