@@ -1015,6 +1015,15 @@ function kv_page_retired(int $id): void
        . (($mdl = kv_model_display($r['model_number'], $r['name'])) !== '' ? '<br>型番: ' . kv_e($mdl) : '')
        . ($r['maker_name'] ? '<br>メーカー: ' . kv_e($r['maker_name']) : '')
        . '</div>';
+    // 後継の機種の案内（2026-12-01 ユーザー指示「RG-1N にして、案内して」）。kv_data/retired_successor.json = {"取り下げた番号": 後継の番号}。
+    // 転送（301）はしない。ページの一番上に後継の機種を出す
+    $sf = KV_DATA . '/retired_successor.json';
+    $suc = is_file($sf) ? (json_decode((string)file_get_contents($sf), true) ?: []) : [];
+    if (isset($suc[(string)$id]) && ($q = kv_product((int)$suc[(string)$id])) && !(int)($q['hidden'] ?? 0)) {
+        echo '<h2>後継の機種</h2><p>メーカーで販売が終わったため、後継の機種をご案内します。</p><div class="grid">';
+        kv_card($q);
+        echo '</div>';
+    }
     if ($sug) {
         // 同メーカー→同カテゴリ→親カテゴリ→現行商品、の順で出している（kv_suggest）
         $same = $r['maker_name'] && kv_maker_name_exists((string)$r['maker_name']);
