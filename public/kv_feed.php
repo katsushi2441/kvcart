@@ -8,8 +8,9 @@
  *
  * - 載せるのは、表示中・価格あり・お問い合わせ品でない・画像のある商品（画像は Google の必須項目）
  * - 価格は税込（日本の表示の決まり）。送料は全国0円（北海道・沖縄・離島は Merchant Center の送料設定で別に決める）
- * - 在庫: 在庫数を管理しない直送品と在庫ありは in_stock、在庫切れでも受ける商品は backorder（入荷予定日は14日後）、
- *   受けない在庫切れは out_of_stock（kv_stock.php の設定に合わせる）
+ * - 在庫: 在庫数を管理しない直送品と在庫ありは in_stock。在庫切れでも受ける商品も、メーカーから取り寄せて直送するので
+ *   in_stock＋発送までの日数（min/max_handling_time。メーカーの納期か3〜14日）。受注生産だけ backorder（入荷予定日は14日後）。
+ *   受けない在庫切れは out_of_stock（kv_stock.php の設定に合わせる）。2026-12-01 変更（backorder は表示が92%減っていた）
  * - 画像（2026-11-17 追記）: Google は 500×500 未満の画像を 2027-01-31 から表示しない。小さい画像は白地 800×800 に拡大した
  *   写しを gimg/<元の名前>.jpg に置き（kvcart-sales/gshop/img500/make500.py）、フィードだけそちらを使う。店の商品ページの画像は変えない。
  *   「画像はありません」「NO IMAGE」などの仮画像やメーカーロゴは Google が商品画像と認めない（不承認）ので、
@@ -80,7 +81,17 @@ function kv_gshop_build(string $path): array
                   . '。メーカー・仕入先から直送の新品正規品です。送料は原則無料。' . ($desc !== '' ? ' ' . $desc : ''));
         }
         $st2 = kv_stock_state($p);
-        $avail = $st2 === 'out' ? (kv_stock_orderable($p) ? 'backorder' : 'out_of_stock') : 'in_stock';
+        $lt = kv_product_leadtime($p);
+        // 在庫0でも注文を受ける直送品は「在庫あり＋発送までの日数」（2026-12-01 ユーザー指示「直して」）。
+        // backorder にしていた品は、切り替えの前後で無料の掲載の表示が92%減った（1日453回→34回）。メーカーから取り寄せて送れる品なので
+        // 在庫あり＋handling time が事実どおり。受注生産（納期の note に「受注生産」）だけは backorder のまま。日数が決まっていない品は3〜14日。
+        $made = $lt && mb_strpos((string)($lt['note'] ?? ''), '受注生産') !== false;
+        if ($st2 === 'out') {
+            $avail = !kv_stock_orderable($p) ? 'out_of_stock' : ($made ? 'backorder' : 'in_stock');
+            if ($avail === 'in_stock' && !$lt) { $lt = ['min' => 3, 'max' => 14]; }
+        } else {
+            $avail = 'in_stock';
+        }
         $jan = kv_jan($p);
         $incl = kv_price_incl($p);
         $item = '<item><g:id>' . (int)$p['id'] . '</g:id><title>' . $x($title) . '</title><description>' . $x($desc) . '</description>'
@@ -97,7 +108,7 @@ function kv_gshop_build(string $path): array
               . (isset($sold[(string)$p['id']]) ? '<g:custom_label_0>sold</g:custom_label_0>' : '<g:custom_label_0>unsold</g:custom_label_0>')
               . (isset($noad[(string)(int)$p['maker_id']]) || isset($noadP[(string)(int)$p['id']]) ? '<g:custom_label_1>noad</g:custom_label_1>' : '<g:custom_label_1>ad</g:custom_label_1>')
               // メーカーごとの納期（受注生産など）。Merchant Center の配送設定の準備日数より優先される
-              . (($lt = kv_product_leadtime($p)) ? '<g:min_handling_time>' . (int)($lt['min'] ?? $lt['max']) . '</g:min_handling_time><g:max_handling_time>' . (int)$lt['max'] . '</g:max_handling_time>' : '')
+              . ($lt ? '<g:min_handling_time>' . (int)($lt['min'] ?? $lt['max']) . '</g:min_handling_time><g:max_handling_time>' . (int)$lt['max'] . '</g:max_handling_time>' : '')
               . '<g:shipping><g:country>JP</g:country><g:price>0 JPY</g:price></g:shipping>'
               . "</item>\n";
         if (isset($sold[(string)$p['id']])) { $skip['売れた商品']++; }
