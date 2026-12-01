@@ -176,7 +176,7 @@ function kv_guide_links(int $mid, int $pid = 0): string
  * ユーザー「vibeblogみたいに、一覧ページも、記事ページもちゃんとデザインして」。exbridge.jp/vibeblog/ と同じ組み立て:
  *   一覧 = 小見出し・題・本数・記事を探す・種類で絞る・見出し画像つきのカード／記事 = 見出し画像・題・日付と読む時間・書いた人・
  *   要約の箱・共有（タイトルとURLをコピー・Xで共有）・この記事の答え・本文・紹介した商品・ほかの記事・書いた人。
- * 共有の文面は【X-Direct ブログ】＋題＋概要＋URL（URLだけにしない）。 */
+ * コピーの文面は題＋概要＋URL（2026-12-01 ユーザー指示で【X-Direct ブログ】は付けない。vibeblog と同じ）。 */
 
 /** ブログ記事だけ（新しい順）。 */
 function kv_guide_blogs(): array
@@ -298,7 +298,7 @@ function kv_page_guide_blog(string $slug, array $d): void
         $ans ? ['@type' => 'FAQPage', 'mainEntity' => [['@type' => 'Question', 'name' => (string)$ans['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => (string)$ans['a']]]]] : null,
     ]))];
     kv_head($title, $desc, $path, ['jsonld' => $graph, 'image' => $img, 'og_type' => 'article']);
-    $copy = '【X-Direct ブログ】' . $title . "\n" . mb_substr($desc, 0, 80) . (mb_strlen($desc) > 80 ? '…' : '') . "\n" . $url;
+    $copy = $title . "\n" . mb_substr($desc, 0, 80) . (mb_strlen($desc) > 80 ? '…' : '') . "\n" . $url;
     $xurl = 'https://x.com/intent/post?text=' . rawurlencode('【X-Direct ブログ】' . $title) . '&url=' . rawurlencode($url);
     echo kv_guide_blog_css() . '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › <a href="' . kv_url('guide') . '">X-Direct ブログ</a> › ' . kv_e(mb_strimwidth($title, 0, 60, '…')) . '</nav>'
        . '<div class="xbart"><article>'
