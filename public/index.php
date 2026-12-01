@@ -853,6 +853,12 @@ function kv_page_product(int $id): void
            . '<p class="src" style="color:#8a5a00">モールの手数料・ネットショップの月額料がかからない自社システムで運営し、その分を価格に回しています。'
            . '<a href="' . kv_url('why-low-price') . '">安くできる理由</a></p>';
     }
+    // ご注文の実績（2026-12-01 ユーザー指示）。注文の記録から出すので事実どおり。1年に無く5年で2回以上なら「これまでに」
+    if ($incl !== null && ($or = kv_product_order_record((int)$p['id'])) && ($or['y1'] > 0 || $or['y5'] >= 2)) {
+        echo '<p class="ordrec">' . ($or['y1'] > 0
+            ? 'この1年で <b>' . (int)$or['y1'] . '回</b> ご注文いただいています' . ($or['last'] !== '' ? '（最近のご注文 ' . (int)substr($or['last'], 5, 2) . '月' . (int)substr($or['last'], 8, 2) . '日）' : '')
+            : 'これまでに <b>' . (int)$or['y5'] . '回</b> ご注文いただいています') . '</p>';
+    }
     if (($sl = kv_stock_label($p)) !== '') {
         echo '<p class="src"' . (kv_stock_state($p) === 'low' ? ' style="color:#b45309;font-weight:700"' : '') . '>' . kv_e($sl) . '</p>';
     }
@@ -946,8 +952,16 @@ function kv_page_product(int $id): void
     echo '<h2>' . kv_e($label) . 'についてよくある質問</h2><div class="faq">';
     foreach ($pfaq as $x) { echo '<h3>' . kv_e($x[0]) . '</h3><p>' . kv_e($x[1]) . '</p>'; }
     echo '</div>';
+    // 消耗品・部品／対応する本体（2026-12-01 ユーザー指示）。関連商品の上に出し、関連商品からは除く
+    $pl = kv_parts_links($p, 8); $plIds = [];
+    if ($pl) {
+        echo '<h2>' . kv_e($pl['title']) . '</h2><div class="grid">';
+        foreach ($pl['items'] as $q) { kv_card($q); $plIds[(int)$q['id']] = 1; }
+        echo '</div>';
+    }
     // 関連商品（同じメーカー・同じ分類 → 同じ分類 の順。内部リンク）
-    $rel = kv_related($p, 8);
+    $rel = array_values(array_filter(kv_related($p, 8 + count($plIds)), fn($q) => !isset($plIds[(int)$q['id']])));
+    $rel = array_slice($rel, 0, 8);
     if ($rel) {
         echo '<h2>関連商品</h2><div class="grid">';
         foreach ($rel as $q) { kv_card($q); }

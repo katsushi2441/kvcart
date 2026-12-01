@@ -244,6 +244,78 @@ function kv_sold_counts(): array
     return $c;
 }
 
+/**
+ * 商品ごとの注文の実績（2026-12-01 ユーザー指示「商品ページに『ご注文の実績』と『消耗品・部品』を出す」）。
+ * 直近1年＝おちゃのこ時代の sales_history.json ＋この店の orders、5年＝sold_rank_5y.json。返り値 ['y1' => 回数, 'last' => 'YYYY-MM-DD', 'y5' => 回数]
+ */
+function kv_product_order_record(int $id): array
+{
+    static $h = null, $h5 = null;
+    if ($h === null) {
+        $f = __DIR__ . '/kv_data/sales_history.json';
+        $h = is_file($f) ? ((json_decode((string)file_get_contents($f), true) ?: [])['items'] ?? []) : [];
+        $f5 = __DIR__ . '/kv_data/sold_rank_5y.json';
+        $h5 = is_file($f5) ? (json_decode((string)file_get_contents($f5), true) ?: []) : [];
+    }
+    $it = $h[(string)$id] ?? null;
+    $y1 = (int)($it['orders'] ?? 0); $last = (string)($it['last'] ?? '');
+    try {
+        $st = kv_db()->prepare('SELECT COUNT(DISTINCT o.id) n, MAX(substr(o.created_at,1,10)) last FROM order_items i JOIN orders o ON o.id=i.order_id'
+                               . ' WHERE o.cancelled=0 AND i.product_id=? AND o.created_at>=?');
+        $st->execute([$id, date('Y-m-d', strtotime('-365 days'))]);
+        if ($r = $st->fetch()) { $y1 += (int)$r['n']; $last = max($last, (string)$r['last']); }
+    } catch (Throwable $e) { /* 注文の表がまだ無い */ }
+    return ['y1' => $y1, 'last' => $last, 'y5' => max((int)($h5[(string)$id] ?? 0), $y1)];
+}
+
+/** 品名・型番から、部品の品名に「◯◯用」と出てくる型番の候補を取る（英字＋数字の組。例 HD60・ACG2T・JC-1516GOX）。 */
+function kv_model_tokens(array $p): array
+{
+    $src = (string)($p['name'] ?? '') . ' ' . (string)(kv_model_display($p['model_number'] ?? '', $p['name'] ?? ''));
+    preg_match_all('/\b([A-Za-z]{1,6}-?\d{1,5}[A-Za-z0-9]*(?:-[A-Za-z0-9]+)?)\b/u', $src, $m);
+    return array_values(array_unique(array_filter($m[1], fn($t) => strlen($t) >= 3)));
+}
+
+/**
+ * 消耗品・部品（本体のページ）と、対応する本体（部品のページ）。2026-12-01 ユーザー指示。
+ * 本体: 同じメーカーで品名に「<型番>用」がある品を先に、足りなければ同じメーカーの付属品の分類からよく売れている順に。
+ * 部品: 品名の「<型番>用」の型番を品名・型番に持つ、同じメーカーの本体。返り値 ['title' => 見出し, 'items' => 商品の配列]
+ */
+function kv_parts_links(array $p, int $n = 8): array
+{
+    $acc = [219 => 525, 601 => 525, 282 => 517, 217 => 517, 308 => 573, 315 => 573, 379 => 573, 343 => 572, 382 => 572, 384 => 572, 214 => 585, 218 => 585];
+    $isAcc = in_array((int)$p['category_id'], array_values($acc), true) || mb_strpos((string)$p['name'], '用') !== false;
+    $db = kv_db(); $mid = (int)$p['maker_id']; $id = (int)$p['id'];
+    if (!$mid) { return []; }
+    // 部品のページ: 「XX用」の XX を持つ本体
+    if ($isAcc && preg_match_all('/([A-Za-z]{1,6}-?\d{1,5}[A-Za-z0-9\-]*)\s*用/u', (string)$p['name'], $m)) {
+        $out = [];
+        foreach (array_unique($m[1]) as $t) {
+            $st = $db->prepare("SELECT * FROM products WHERE maker_id=? AND hidden=0 AND id<>? AND (name LIKE ? OR model_number LIKE ?) AND name NOT LIKE ? ORDER BY " . kv_sold_order('id') . ", id LIMIT ?");
+            $st->execute([$mid, $id, '%' . $t . '%', '%' . $t, '%' . $t . '用%', $n]);
+            foreach ($st->fetchAll() as $q) { $out[(int)$q['id']] = $q; }
+        }
+        if ($out) { return ['title' => '対応する本体', 'items' => array_slice(array_values($out), 0, $n)]; }
+    }
+    if ($isAcc) { return []; }
+    // 本体のページ: 「<型番>用」の部品 → 付属品の分類
+    $out = [];
+    foreach (kv_model_tokens($p) as $t) {
+        $st = $db->prepare("SELECT * FROM products WHERE maker_id=? AND hidden=0 AND id<>? AND name LIKE ? ORDER BY " . kv_sold_order('id') . ", id LIMIT ?");
+        $st->execute([$mid, $id, '%' . $t . '用%', $n]);
+        foreach ($st->fetchAll() as $q) { $out[(int)$q['id']] = $q; }
+        if (count($out) >= $n) { break; }
+    }
+    $ac = $acc[(int)$p['category_id']] ?? null;
+    if (count($out) < $n && $ac) {
+        $ex = $out ? ' AND id NOT IN (' . implode(',', array_map('intval', array_keys($out))) . ')' : '';
+        $st = $db->prepare("SELECT * FROM products WHERE maker_id=? AND hidden=0 AND category_id=? AND id<>?$ex ORDER BY " . kv_sold_order('id') . ", id LIMIT " . (int)($n - count($out)));
+        $st->execute([$mid, $ac, $id]);
+        foreach ($st->fetchAll() as $q) { $out[(int)$q['id']] = $q; }
+    }
+    return $out ? ['title' => 'この機械の消耗品・部品', 'items' => array_values($out)] : [];
+}
+
 /** ORDER BY の先頭に置く「売れた回数の多い順」（商品IDは整数だけなのでそのまま埋め込む）。 */
 function kv_sold_order(string $col = 'id'): string
 {
