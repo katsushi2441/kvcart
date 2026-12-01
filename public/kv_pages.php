@@ -1196,13 +1196,36 @@ function kv_supplier_social(): array
     return $d;
 }
 
+/**
+ * 商材募集が海外の会社からか（2026-12-01 ユーザー指示「商材募集は国内の会社のみ」。韓国の足場メーカーから
+ * naver.com・+82 の電話で提案が来た）。電話の国番号（+81 以外）、メール・ホームページの国別ドメイン（.jp 以外）、
+ * 海外の無料メール（naver・hanmail・qq・163 など）で見る。当たったら理由を返す（空なら国内扱い）。
+ */
+function kv_supplier_foreign(array $f): string
+{
+    $tel = preg_replace('/[\s\-()（）]/u', '', mb_convert_kana((string)$f['tel'], 'as'));
+    if (preg_match('/^(\+|00)(\d{1,3})/', $tel, $m) && strpos($m[2], '81') !== 0) { return 'tel'; }
+    $free = ['naver.com', 'hanmail.net', 'daum.net', 'kakao.com', 'nate.com', 'qq.com', '163.com', '126.com', 'yeah.net', 'sina.com', 'sohu.com', 'aliyun.com', '139.com', 'foxmail.com'];
+    $mail = strtolower((string)substr(strrchr((string)$f['email'], '@') ?: '', 1));
+    $web = strtolower((string)parse_url(preg_match('~^https?://~i', (string)$f['url']) ? (string)$f['url'] : 'http://' . $f['url'], PHP_URL_HOST));
+    foreach (['mail' => $mail, 'url' => $web] as $k => $h) {
+        if ($h === '') { continue; }
+        if (in_array($h, $free, true)) { return $k; }
+        // 国別ドメイン（2文字）で .jp 以外（.co.kr・.cn・.com.tw など）。.com・.net などの一般ドメインは通す
+        if (preg_match('/\.([a-z]{2})$/', $h, $m) && !in_array($m[1], ['jp', 'io', 'ai', 'co', 'me', 'tv', 'cc'], true)) { return $k; }
+    }
+    // 会社名・担当者名・メッセージにハングル
+    if (preg_match('/[\x{AC00}-\x{D7AF}]/u', $f['company'] . $f['name'] . $f['body'])) { return 'hangul'; }
+    return '';
+}
+
 /** 商材募集のよくある質問（本文と FAQPage で同じものを使う。事実だけ）。 */
 function kv_supplier_faq(): array
 {
     $soc = kv_supplier_social();
     return [
         ['X-Directに商品を掲載するのに費用はかかりますか？', '初期費用・出品料・月額はかかりません。当社が仕入れて販売する形なので、モールのような販売手数料もいただきません。'],
-        ['どんな商品を募集していますか？', '工具・機械・設備・計測機器・清掃用品・清掃機械・厨房機器（調理機械）・バッテリーなど、工場・建設・農業・ビルメンテナンス（清掃）・飲食店などの法人のお客様が使う商品です。メーカー直送（または問屋さまからの直送）に対応できる商品を募集しています。'],
+        ['どんな商品を募集していますか？', '工具・機械・設備・計測機器・清掃用品・清掃機械・厨房機器（調理機械）・バッテリーなど、工場・建設・農業・ビルメンテナンス（清掃）・飲食店などの法人のお客様が使う商品です。メーカー直送（または問屋さまからの直送）に対応できる商品を募集しています。日本国内に拠点のある会社さまに限らせていただいており、海外の会社さまからのご提案はお受けしておりません。'],
         ['掲載までにどのくらいかかりますか？', '価格表と商品情報（カタログやホームページで可）をいただいてから、数日で掲載します。商品ページは当社がAIで作ります。'],
         ['価格表や商品データが整っていなくても相談できますか？', 'できます。商品・価格・在庫を管理する業務システムを、AIを使って低コストで開発し、AI-IT顧問で運用まで一緒に進めることもできます。'],
         ['運営会社はどんな会社ですか？', '名古屋の株式会社エクスブリッジです。2004年に創業し、業務システムの開発とネット通販を続けています。'
@@ -1228,6 +1251,10 @@ function kv_page_supplier(): void
             $err = '会社名・ご担当者名・メールアドレス・取り扱い商品のジャンルをご記入ください。';
         } elseif (!filter_var($f['email'], FILTER_VALIDATE_EMAIL)) {
             $err = 'メールアドレスの形をご確認ください。';
+        } elseif (kv_supplier_foreign($f) !== '') {
+            http_response_code(422);
+            $err = '商材の募集は、日本国内に拠点のある会社さまに限らせていただいております。海外の会社さまからのご提案はお受けしておりません。'
+                 . '（We only accept proposals from companies based in Japan.）';
         } elseif (([$quiet, $spam, $gerr] = kv_form_guard_check('supplier', $f['company'] . $f['name'], $f['body'] ?? '')) && $gerr !== '') {
             $err = $gerr;
         } elseif ($quiet) {
@@ -1254,7 +1281,7 @@ function kv_page_supplier(): void
     $soc = kv_supplier_social();
     $o = kv_origin();
     // 冒頭の要約（AI の回答に引用されやすい事実の文。2026-11-17 SEO/AEO/GEO）
-    $lead = 'X-Direct（株式会社エクスブリッジ・2004年創業・名古屋）は、工具・機械・設備・清掃用品・清掃機械・厨房機器（調理機械）のメーカー・問屋さまの商材を募集しています。'
+    $lead = 'X-Direct（株式会社エクスブリッジ・2004年創業・名古屋）は、工具・機械・設備・清掃用品・清掃機械・厨房機器（調理機械）の日本国内のメーカー・問屋さまの商材を募集しています。'
           . '掲載の初期費用・出品料・月額はかからず、商品ページは当社がAIで作ります。注文が入るたびに当社が発注し、お客様へは直送していただく形で、全国の法人のお客様に販売します。';
     $faq = kv_supplier_faq();
     $org = ['@type' => 'Organization', '@id' => 'https://exbridge.jp/#organization', 'name' => kv_shop('company'), 'url' => 'https://exbridge.jp/',
@@ -1394,6 +1421,7 @@ function kv_page_supplier(): void
     $opt = function (string $v) use ($f) { return '<option' . ($f['pricelist'] === $v ? ' selected' : '') . '>' . kv_e($v) . '</option>'; };
     $opt2 = function (string $v) use ($f) { return '<option' . ($f['topic'] === $v ? ' selected' : '') . '>' . kv_e($v) . '</option>'; };
     echo '<form method="post" class="panel" id="supplier-form"><h2>取り扱いのご相談</h2>'
+       . '<p class="hint" style="margin:0 0 10px">日本国内に拠点のあるメーカー・問屋さまに限らせていただいております。海外の会社さまからのご提案はお受けしておりません。</p>'
        . '<input type="hidden" name="csrf" value="' . kv_e(kv_csrf()) . '">' . kv_form_guard_issue('supplier') . '<table class="formtbl">'
        . '<tr><th>会社名<span class="req">必須</span></th><td><input type="text" name="company" value="' . kv_e($f['company']) . '" required></td></tr>'
        . '<tr><th>ご担当者名<span class="req">必須</span></th><td><input type="text" name="name" value="' . kv_e($f['name']) . '" required></td></tr>'
