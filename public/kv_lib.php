@@ -291,7 +291,7 @@ function kv_parts_links(array $p, int $n = 8): array
     if ($isAcc && preg_match_all('/([A-Za-z]{1,6}-?\d{1,5}[A-Za-z0-9\-]*)\s*用/u', (string)$p['name'], $m)) {
         $out = [];
         foreach (array_unique($m[1]) as $t) {
-            $st = $db->prepare("SELECT * FROM products WHERE maker_id=? AND hidden=0 AND id<>? AND (name LIKE ? OR model_number LIKE ?) AND name NOT LIKE ? ORDER BY " . kv_sold_order('id') . ", id LIMIT ?");
+            $st = $db->prepare("SELECT * FROM products WHERE maker_id=? AND hidden=0 AND id<>? AND (name LIKE ? OR model_number LIKE ?) AND name NOT LIKE ? ORDER BY " . kv_sold_order('id') . "id LIMIT ?");
             $st->execute([$mid, $id, '%' . $t . '%', '%' . $t, '%' . $t . '用%', $n]);
             foreach ($st->fetchAll() as $q) { $out[(int)$q['id']] = $q; }
         }
@@ -301,7 +301,7 @@ function kv_parts_links(array $p, int $n = 8): array
     // 本体のページ: 「<型番>用」の部品 → 付属品の分類
     $out = [];
     foreach (kv_model_tokens($p) as $t) {
-        $st = $db->prepare("SELECT * FROM products WHERE maker_id=? AND hidden=0 AND id<>? AND name LIKE ? ORDER BY " . kv_sold_order('id') . ", id LIMIT ?");
+        $st = $db->prepare("SELECT * FROM products WHERE maker_id=? AND hidden=0 AND id<>? AND name LIKE ? ORDER BY " . kv_sold_order('id') . "id LIMIT ?");
         $st->execute([$mid, $id, '%' . $t . '用%', $n]);
         foreach ($st->fetchAll() as $q) { $out[(int)$q['id']] = $q; }
         if (count($out) >= $n) { break; }
@@ -309,7 +309,7 @@ function kv_parts_links(array $p, int $n = 8): array
     $ac = $acc[(int)$p['category_id']] ?? null;
     if (count($out) < $n && $ac) {
         $ex = $out ? ' AND id NOT IN (' . implode(',', array_map('intval', array_keys($out))) . ')' : '';
-        $st = $db->prepare("SELECT * FROM products WHERE maker_id=? AND hidden=0 AND category_id=? AND id<>?$ex ORDER BY " . kv_sold_order('id') . ", id LIMIT " . (int)($n - count($out)));
+        $st = $db->prepare("SELECT * FROM products WHERE maker_id=? AND hidden=0 AND category_id=? AND id<>?$ex ORDER BY " . kv_sold_order('id') . "id LIMIT " . (int)($n - count($out)));
         $st->execute([$mid, $ac, $id]);
         foreach ($st->fetchAll() as $q) { $out[(int)$q['id']] = $q; }
     }
