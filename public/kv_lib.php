@@ -519,6 +519,8 @@ function kv_mail(string $to, string $subject, string $body, string $headers = ''
 {
     $cc = trim(str_replace(["\r", "\n"], '', $cc));
     if ($cc !== '') { $headers = rtrim($headers) . "\r\nCc: " . $cc . "\r\n"; }
+    // 呼び出し側が Content-Type を書き忘れると、本文の文字コードが伝わらず文字化けする（2026-12-02 問い合わせ#114 の返信で発生）。無ければ UTF-8 を足す
+    if (!$attach && !preg_match('/^Content-Type:/mi', $headers)) { $headers = (trim($headers) === '' ? '' : rtrim($headers) . "\r\n") . "Content-Type: text/plain; charset=UTF-8\r\n"; }
     // 添付（納品書・請求書・領収書の PDF など・2026-11-17）。[ファイル名 => 中身] を multipart/mixed で送る
     $raw = null;
     if ($attach) {
