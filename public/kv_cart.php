@@ -24,6 +24,34 @@ function kv_cart_set(array $c): void
 }
 
 /**
+ * カートに入れた・注文した、の記録（cart_events）。カートの中身はセッションにしか無く、注文しなかった人が何を入れたか
+ * 後から分からないため（2026-12-02 ユーザー「kbibaseにカートに入れた商品だせない？」）。Kurage BI Base が読む。
+ * sid はセッションIDのハッシュの先頭12文字（個人は分からない）。管理画面にログインしている人（店の者）は記録しない。
+ * kind: add（カートに入れた）／ order（その人が注文した・order_id つき）。記録に失敗しても買い物は止めない。
+ */
+function kv_cart_event(string $kind, int $pid, int $qty, int $oid = 0): void
+{
+    try {
+        if (!empty($_SESSION['kv_admin'])) { return; }
+        $db = kv_db();
+        $db->exec('CREATE TABLE IF NOT EXISTS cart_events (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, sid TEXT, kind TEXT, product_id INTEGER, qty INTEGER, order_id INTEGER, mobile INTEGER)');
+        $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+        $db->prepare('INSERT INTO cart_events (at,sid,kind,product_id,qty,order_id,mobile) VALUES (?,?,?,?,?,?,?)')
+           ->execute([date('Y-m-d H:i:s'), substr(sha1((string)session_id()), 0, 12), $kind, $pid, $qty, $oid ?: null, preg_match('/iPhone|Android.*Mobile|Mobile/', $ua) ? 1 : 0]);
+    } catch (Throwable $e) { error_log('kvcart cart_event: ' . $e->getMessage()); }
+}
+
+/** 注文になったカートの商品を、注文の記録として残す（kv_cart_event の order） */
+function kv_cart_event_order(array $c, int $oid): void
+{
+    foreach ($c as $key => $q) {
+        if (!is_string($key) && !is_int($key)) { continue; }
+        if (!preg_match('/^\d+(\|[\d-]+)?$/', (string)$key)) { continue; }   // _member_disc などの印は飛ばす
+        kv_cart_event('order', (int)$key, (int)$q, $oid);
+    }
+}
+
+/**
  * 商品のオプション（おちゃのこネットの「オプション」）。products.variations にAPIの形のまま入っている:
  *   {"options":{"option1":{"label":"吐出口","values":["左方向吐出タイプ(L)","右方向吐出タイプ"]}},"data":[組み合わせ別の価格・在庫]}
  * 返り値: [['label'=>..., 'values'=>[...]], ...]（option1, option2… の順）
@@ -134,6 +162,7 @@ function kv_page_cart(): void
             }
             $key = $idx ? $pid . '|' . implode('-', $idx) : (string)$pid;
             $c[$key] = min(99, (int)($c[$key] ?? 0) + max(1, (int)($_POST['qty'] ?? 1)));
+            if ($p) { kv_cart_event('add', $pid, max(1, (int)($_POST['qty'] ?? 1))); }
             if ($p && kv_stock_tracked($p) && !(int)kv_stock_settings()['backorder']) { $c[$key] = min($c[$key], max(1, (int)$p['stock'])); }
         }
         if (isset($_POST['qty_of']) && is_array($_POST['qty_of'])) {
@@ -447,6 +476,7 @@ function kv_page_confirm(): void
         }
         $c['_member_disc'] = kv_member_campaign_discount($r, $c);   // 会員様の銀行振込2%引き（注文を作ったあと kv_member_after_order で付ける）
         $oid = kv_order_create($r, $c);
+        kv_cart_event_order($c, (int)$oid);
         kv_cart_set([]);
         unset($_SESSION['checkout']);
         $_SESSION['last_order'] = $oid;
@@ -586,6 +616,7 @@ function kv_page_complete(): void
         }
         if ($made) {
             $_SESSION['last_order'] = $made;
+            kv_cart_event_order(kv_cart_get(), (int)$made);
             kv_cart_set([]);
             unset($_SESSION['checkout']);
         } else {
