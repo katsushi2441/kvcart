@@ -234,7 +234,7 @@ function kv_page_top(): void
        . '<h2 style="margin:0 0 8px;font-size:19px;line-height:1.45">このお店は「AIシステム基盤」で動いています</h2>'
        . '<p style="margin:0 0 12px;line-height:1.85">X-Direct の受注・仕入先への発注・お客様へのご連絡・商品登録は、AIが業務システムを直接操作して進めています。Copilot・Gemini・ChatGPT を入れただけでは、ここまでの自動化はできません。同じ土台を、AI-IT顧問契約の中で、御社の業務に合わせて作れます。</p>'
        . '<p style="margin:0"><a href="https://exbridge.jp/pdf/ai-system-kiban.pdf#ref=exdirect-kiban" target="_blank" rel="noopener" style="display:inline-block;margin:0 8px 8px 0;padding:10px 14px;border-radius:10px;background:#0a8f85;color:#fff;font-weight:700;text-decoration:none">資料をPDFで開く（A4・1枚）</a>'
-       . '<a href="https://exbridge.jp/ai-it-komon.html#ref=exdirect-kiban" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;border-radius:10px;border:2px solid #0a8f85;color:#0a8f85;background:#fff;font-weight:700;text-decoration:none">AI-IT顧問契約を見る</a></p>'
+       . '<a href="https://exbridge.jp/ai-it-komon.html#ref=exdirect-kiban" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;border-radius:10px;border:2px solid #0a8f85;color:#0a8f85;background:#fff;font-weight:700;text-decoration:none">AI-IT顧問契約を見る</a><a href="https://kappstore.exbridge.jp/ai-2days#ref=exdirect-kiban" target="_blank" rel="noopener" style="display:inline-block;margin:0 0 8px 8px;padding:8px 12px;border-radius:10px;border:2px solid #0a8f85;color:#0a8f85;background:#fff;font-weight:700;text-decoration:none">まず2日(8時間)で一緒につくる</a></p>'
        . '</div>'
        . '</section>';
     } else {
