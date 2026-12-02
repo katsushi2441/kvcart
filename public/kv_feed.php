@@ -122,7 +122,43 @@ function kv_gshop_build(string $path): array
     return ['items' => $n, 'skipped' => $skip];
 }
 
+/**
+ * Bing（Microsoft Merchant Center）用のフィード（/bing-shopping.xml・2026-12-02）。中身は Google 用と同じで、商品名だけ Bing の決まりに合わせる。
+ * Bing は商品名の「α」「半角カナ」「半角の中黒（･）」を Disallowed Special Characters で不承認にする（12/2 シェフメイト α-7000 など144点）。
+ * Google ではそのままで通っているので、Google 用のフィードは変えない。
+ */
+function kv_bing_title(string $t): string
+{
+    $t = strtr($t, ['α' => 'アルファ', 'β' => 'ベータ', 'γ' => 'ガンマ', 'Α' => 'アルファ', 'Β' => 'ベータ', '･' => '・']);
+    return mb_convert_kana($t, 'KV', 'UTF-8');   // 半角カナ → 全角カナ
+}
+
+function kv_page_bing_feed(): void
+{
+    $src = kv_gshop_ensure();
+    $path = KV_DATA . '/bing_feed.xml';
+    if (!is_file($path) || filemtime($path) < filemtime($src)) {
+        $in = fopen($src, 'r'); $tmp = $path . '.tmp'; $out = fopen($tmp, 'w');
+        while (($line = fgets($in)) !== false) {
+            fwrite($out, preg_replace_callback('#<title>(.*?)</title>#u', fn($m) => '<title>' . kv_bing_title($m[1]) . '</title>', $line));
+        }
+        fclose($in); fclose($out); rename($tmp, $path);
+    }
+    header('Content-Type: application/xml; charset=UTF-8');
+    header('Cache-Control: public, max-age=3600');
+    readfile($path);
+}
+
 function kv_page_gshop_feed(): void
+{
+    $path = kv_gshop_ensure();
+    header('Content-Type: application/xml; charset=UTF-8');
+    header('Cache-Control: public, max-age=3600');
+    readfile($path);
+}
+
+/** Google 用のフィード（kv_data/gshop_feed.xml）を、古ければ作り直して、その場所を返す */
+function kv_gshop_ensure(): string
 {
     $path = KV_DATA . '/gshop_feed.xml';
     $last = (string)kv_db()->query('SELECT MAX(updated_at) FROM products')->fetchColumn();
@@ -139,7 +175,5 @@ function kv_page_gshop_feed(): void
         @set_time_limit(120);
         kv_gshop_build($path);
     }
-    header('Content-Type: application/xml; charset=UTF-8');
-    header('Cache-Control: public, max-age=3600');
-    readfile($path);
+    return $path;
 }
