@@ -60,8 +60,22 @@ function kv_gshop_title(array $p, string $mk): string
         $rest[] = $w;
     }
     $body = implode(' ', $rest);
-    // 空白を含む型番（「M27 14.5(mm)」など）は1語ずつでは見つからないので、本文に型番がそのまま残っていれば足さない
-    $head = ($mdl !== '' && preg_match('/[0-9A-Za-z]/', $mdl) && mb_stripos($body, $mdl) === false) ? $mdl . ' ' : '';
+    $head = '';
+    if ($mdl !== '' && preg_match('/[0-9A-Za-z]/', $mdl)) {
+        // 空白を含む型番（「KEW 5204BT」など）は1語ずつでは見つからず本文に残るので、本文から抜いて先頭に置く
+        $at = mb_stripos($body, $mdl);
+        if ($at !== false) { $body = trim(preg_replace('/\s+/u', ' ', mb_substr($body, 0, $at) . ' ' . mb_substr($body, $at + mb_strlen($mdl)))); }
+        $head = $mdl . ' ';
+    } else {
+        // 型番の欄が仕入先の品番や JAN の商品（「KYS-EGTK1101」「PAO-4975846031388」）は、商品名の中の型式らしい語（英字で始まり数字を含む
+        // 「KNB-2」「DCC-600」「PK2120」）を先頭に出す。材質・電源・規格（SUS304・AC100V・IP65）と「〜用」の付いた対応機種は型式として扱わない
+        foreach ($rest as $i => $w) {
+            if (preg_match('/^(SUS|AC|DC|JIS|ISO|IP|USB|LED|PS|No)\d/i', $w)) { continue; }
+            if (preg_match('/^[A-Za-z][0-9A-Za-z]*(?:-[0-9A-Za-z]+)+$/', $w) && preg_match('/\d/', $w) || preg_match('/^[A-Z]{2,}\d{2,}[0-9A-Za-z]*$/', $w)) {
+                unset($rest[$i]); $body = implode(' ', $rest); $head = $w . ' '; break;
+            }
+        }
+    }
     $out = trim($head . ($brand !== '' ? $brand . ' ' : '') . $body);
     return kv_gshop_text($out !== '' ? $out : $t, 150);
 }
