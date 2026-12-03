@@ -75,6 +75,15 @@ function kv_gshop_title(array $p, string $mk): string
                 unset($rest[$i]); $body = implode(' ', $rest); $head = $w . ' '; break;
             }
         }
+        // それも無ければ、メーカーの品番らしい語（数字が3つ以上の英数字・記号だけの語。「1001-5161」「04635」「4519L/50976A」）を後ろから探して先頭に出す。
+        // 寸法・容量・電源（480mm・29cm・6L・100V）、材質の 18-8、JAN は品番として扱わない（2026-12-04「全商品だよね？」）
+        if ($head === '') {
+            foreach (array_reverse($rest, true) as $i => $w) {
+                if (!preg_match('/^[0-9A-Za-z][0-9A-Za-z\-\.\/]*[0-9A-Za-z]$/', $w) || preg_match_all('/\d/', $w) < 3) { continue; }
+                if (preg_match('/^\d+(\.\d+)?(mm|cm|m|l|ml|cc|kg|g|w|kw|v|a|hz|p|t|rpm)$/i', $w) || preg_match('/^(\d{13}|18-\d+)$/', $w)) { continue; }
+                unset($rest[$i]); $body = implode(' ', $rest); $head = $w . ' '; break;
+            }
+        }
     }
     $out = trim($head . ($brand !== '' ? $brand . ' ' : '') . $body);
     return kv_gshop_text($out !== '' ? $out : $t, 150);
