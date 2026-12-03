@@ -92,6 +92,25 @@ function kv_gshop_details(string $desc): array
     return $out;
 }
 
+/**
+ * 商品の要点（g:product_highlight）。商品説明の「特長」の見出しの下の箇条書きから取る（2026-12-03 ユーザー「２，３，４，５やって」の4）。
+ * Google の決まり: 1つ150字まで・10個まで。150字を超える項目は途中で切らずに外す（文が途中で切れた要点を出さない）。
+ */
+function kv_gshop_highlights(string $desc): array
+{
+    if (!preg_match('#<h3[^>]*>\s*特長\s*</h3>\s*<ul[^>]*>(.*?)</ul>#isu', $desc, $m)) { return []; }
+    $out = [];
+    if (preg_match_all('#<li[^>]*>(.*?)</li>#isu', $m[1], $li)) {
+        foreach ($li[1] as $x) {
+            $t = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($x), ENT_QUOTES, 'UTF-8')));
+            if ($t === '' || mb_strlen($t) > 150) { continue; }
+            $out[] = $t;
+            if (count($out) >= 10) { break; }
+        }
+    }
+    return $out;
+}
+
 function kv_gshop_build(string $path): array
 {
     $db = kv_db();
@@ -118,6 +137,10 @@ function kv_gshop_build(string $path): array
     // 商品ごとに広告から外す指定（2026-11-20）。kv_data/gshop_noad_products.json = {"商品ID": "メモ"}
     $noadP = is_file(KV_DATA . '/gshop_noad_products.json') ? (json_decode((string)file_get_contents(KV_DATA . '/gshop_noad_products.json'), true) ?: []) : [];
     $ovr = is_file(KV_DATA . '/gshop_override.json') ? (json_decode((string)file_get_contents(KV_DATA . '/gshop_override.json'), true) ?: []) : [];
+    // お届け日数が分かっているメーカー（2026-12-03 ユーザー「精和産業は2-4日程度…有光、アールジェイ、電菱、未来舎、蔵王産業、タカラ工業、日動工業、タジマ、平野製作所、ジェフコム」）。
+    // kv_data/gshop_delivery_makers.json = {"メーカーID": {"name": "…", "handling": [最短, 最長], "transit": [最短, 最長]}}（営業日）。
+    // フィードだけに使う（店の商品ページの納期表示は変えない）。商品やメーカーの納期（受注生産など）が決まっていればそちらを優先し、配送日数だけ足す。
+    $deliv = is_file(KV_DATA . '/gshop_delivery_makers.json') ? (json_decode((string)file_get_contents(KV_DATA . '/gshop_delivery_makers.json'), true) ?: []) : [];
     $base = rtrim(defined('KV_ORIGIN') ? KV_ORIGIN : kv_site_url(''), '/');
     $tmp = $path . '.tmp';
     $fh = fopen($tmp, 'w');
@@ -147,6 +170,8 @@ function kv_gshop_build(string $path): array
         }
         $st2 = kv_stock_state($p);
         $lt = kv_product_leadtime($p);
+        $dl = $deliv[(string)(int)$p['maker_id']] ?? null;
+        if ($dl && !$lt) { $lt = ['min' => (int)$dl['handling'][0], 'max' => (int)$dl['handling'][1]]; }
         // 在庫0でも注文を受ける直送品は「在庫あり＋発送までの日数」（2026-12-01 ユーザー指示「直して」）。
         // backorder にしていた品は、切り替えの前後で無料の掲載の表示が92%減った（1日453回→34回）。メーカーから取り寄せて送れる品なので
         // 在庫あり＋handling time が事実どおり。受注生産（納期の note に「受注生産」）だけは backorder のまま。日数が決まっていない品は3〜14日。
@@ -169,13 +194,16 @@ function kv_gshop_build(string $path): array
               . ($jan === '' && ($mdl === '' || $mk === '') ? '<g:identifier_exists>no</g:identifier_exists>' : '')
               . (($gc = $gpcMap[$cats[(int)$p['category_id']] ?? ''] ?? ($gpc[(string)$p['id']] ?? '')) !== '' && $gc !== null ? '<g:google_product_category>' . $x($gc) . '</g:google_product_category>' : '')
               . implode('', array_map(fn($d) => '<g:product_detail><g:section_name>仕様</g:section_name><g:attribute_name>' . $x($d[0]) . '</g:attribute_name><g:attribute_value>' . $x($d[1]) . '</g:attribute_value></g:product_detail>', kv_gshop_details((string)$p['description'])))
+              . implode('', array_map(fn($h) => '<g:product_highlight>' . $x($h) . '</g:product_highlight>', kv_gshop_highlights((string)$p['description'])))
               . (!empty($ov['color']) ? '<g:color>' . $x($ov['color']) . '</g:color>' : '')
               . (isset($cats[(int)$p['category_id']]) ? '<g:product_type>' . $x(($mk !== '' ? '' : '') . $cats[(int)$p['category_id']]) . '</g:product_type>' : '')
               . (isset($sold[(string)$p['id']]) ? '<g:custom_label_0>sold</g:custom_label_0>' : '<g:custom_label_0>unsold</g:custom_label_0>')
               . (isset($noad[(string)(int)$p['maker_id']]) || isset($noadP[(string)(int)$p['id']]) ? '<g:custom_label_1>noad</g:custom_label_1>' : '<g:custom_label_1>ad</g:custom_label_1>')
               // メーカーごとの納期（受注生産など）。Merchant Center の配送設定の準備日数より優先される
               . ($lt ? '<g:min_handling_time>' . (int)($lt['min'] ?? $lt['max']) . '</g:min_handling_time><g:max_handling_time>' . (int)$lt['max'] . '</g:max_handling_time>' : '')
-              . '<g:shipping><g:country>JP</g:country><g:price>0 JPY</g:price></g:shipping>'
+              . '<g:shipping><g:country>JP</g:country><g:price>0 JPY</g:price>'
+              . ($dl ? '<g:min_transit_time>' . (int)$dl['transit'][0] . '</g:min_transit_time><g:max_transit_time>' . (int)$dl['transit'][1] . '</g:max_transit_time>' : '')
+              . '</g:shipping>'
               . "</item>\n";
         if (isset($sold[(string)$p['id']])) { $skip['売れた商品']++; }
         fwrite($fh, $item);
@@ -234,7 +262,7 @@ function kv_gshop_ensure(): string
     // 広告から外す指定（メーカー・商品）を変えたときも作り直す（2026-11-26 指定を足してもフィードが6時間変わらなかった）
     $newer = false;
     // 写真の上書き（gshop_override.json）・仮画像の指定を変えたときも（2026-11-30 画像エラーの写真を差し替えてもフィードが変わらなかった）
-    foreach ([$plog, KV_DATA . '/gshop_noad_makers.json', KV_DATA . '/gshop_noad_products.json', KV_DATA . '/gshop_override.json', KV_DATA . '/gshop_noimage.json', KV_DATA . '/gshop_gpc_map.json'] as $f) {
+    foreach ([$plog, KV_DATA . '/gshop_noad_makers.json', KV_DATA . '/gshop_noad_products.json', KV_DATA . '/gshop_override.json', KV_DATA . '/gshop_noimage.json', KV_DATA . '/gshop_gpc_map.json', KV_DATA . '/gshop_delivery_makers.json'] as $f) {
         if (is_file($f) && is_file($path) && filemtime($f) > filemtime($path)) { $newer = true; }
     }
     if ($age > 6 * 3600 || ($last !== '' && strtotime($last) > filemtime($path)) || $newer) {
