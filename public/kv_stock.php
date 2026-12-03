@@ -235,6 +235,8 @@ function kv_product_leadtime(array $p): ?array
         $all = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
     }
     $v = $all[(string)(int)($p['id'] ?? 0)] ?? null;
+    // {"none": true} = メーカーの納期の指定をこの商品だけ外す（2026-12-03 アネスト岩田の既存3点は普通に買える）
+    if (is_array($v) && !empty($v['none'])) { return null; }
     if (is_array($v) && (int)($v['max'] ?? 0) > 0) { return $v; }
     return kv_maker_leadtime($p['maker_id'] ?? 0);
 }
