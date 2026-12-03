@@ -33,9 +33,11 @@ function kv_gshop_text(string $s, int $max): string
 
 /**
  * フィード用の題名（2026-12-03 ユーザー指示「無料のショッピング検索からのアクセスを増やす」）。
- * Google がすすめる「メーカー → 品名・特徴 → 型番」の順に並べ、全角の英数字・空白を半角にそろえる。
+ * 「型番 → メーカー → 品名・特徴」の順に並べ、全角の英数字・空白を半角にそろえる。
+ * 型番は必ず先頭（2026-12-04 ユーザー指示「型式で検索する人に一番アピールして売りたい。型式先頭にしろ」。
+ * 12/3 は型番を最後にしていて、ショッピング検索の一覧で後ろが省かれ型番が出なかった）。
  * 商品ページの題名（kv_product_title）は変えない。フィードの題名だけ。JAN は g:gtin で渡すので題名から外す。
- * 例: 「SXMA1-014-STS-FW 定量ポンプＳシリーズ MＡタイプ タクミナ」→「タクミナ 定量ポンプSシリーズ MAタイプ SXMA1-014-STS-FW」
+ * 例: 「SXMA1-014-STS-FW 定量ポンプＳシリーズ MＡタイプ タクミナ」→「SXMA1-014-STS-FW タクミナ 定量ポンプSシリーズ MAタイプ」
  */
 function kv_gshop_title(array $p, string $mk): string
 {
@@ -48,7 +50,7 @@ function kv_gshop_title(array $p, string $mk): string
     $rest = []; $brand = $mkh; $nm = $norm($mkh);
     foreach (preg_split('/\s+/u', trim($t)) as $w) {
         if ($w === '') { continue; }
-        if ($mdl !== '' && $norm($w) === $norm($mdl)) { continue; }        // 型番は最後に1回
+        if ($mdl !== '' && $norm($w) === $norm($mdl)) { continue; }        // 型番は先頭に1回
         // メーカー名は先頭に1回。商品名の中の「電菱(DENRYO)」「理研機器(リケン)」のような書き方のほうが詳しいので、それを先頭に使う
         if ($nm !== '' && ($norm($w) === $nm || (mb_strlen($nm) >= 2 && strpos($norm($w), $nm) === 0 && preg_match('/[(（]/u', $w)))) {
             if (mb_strlen($w) > mb_strlen($brand)) { $brand = $w; }
@@ -59,8 +61,8 @@ function kv_gshop_title(array $p, string $mk): string
     }
     $body = implode(' ', $rest);
     // 空白を含む型番（「M27 14.5(mm)」など）は1語ずつでは見つからないので、本文に型番がそのまま残っていれば足さない
-    $tail = ($mdl !== '' && preg_match('/[0-9A-Za-z]/', $mdl) && mb_stripos($body, $mdl) === false) ? ' ' . $mdl : '';
-    $out = trim(($brand !== '' ? $brand . ' ' : '') . $body . $tail);
+    $head = ($mdl !== '' && preg_match('/[0-9A-Za-z]/', $mdl) && mb_stripos($body, $mdl) === false) ? $mdl . ' ' : '';
+    $out = trim($head . ($brand !== '' ? $brand . ' ' : '') . $body);
     return kv_gshop_text($out !== '' ? $out : $t, 150);
 }
 
