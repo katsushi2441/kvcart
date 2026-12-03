@@ -31,12 +31,77 @@ function kv_gshop_text(string $s, int $max): string
     return mb_strlen($s) > $max ? mb_substr($s, 0, $max - 1) . '…' : $s;
 }
 
+/**
+ * フィード用の題名（2026-12-03 ユーザー指示「無料のショッピング検索からのアクセスを増やす」）。
+ * Google がすすめる「メーカー → 品名・特徴 → 型番」の順に並べ、全角の英数字・空白を半角にそろえる。
+ * 商品ページの題名（kv_product_title）は変えない。フィードの題名だけ。JAN は g:gtin で渡すので題名から外す。
+ * 例: 「SXMA1-014-STS-FW 定量ポンプＳシリーズ MＡタイプ タクミナ」→「タクミナ 定量ポンプSシリーズ MAタイプ SXMA1-014-STS-FW」
+ */
+function kv_gshop_title(array $p, string $mk): string
+{
+    $t = preg_replace('/ JAN \d{8,13}$/', '', kv_product_title($p, $mk));
+    $t = mb_convert_kana($t, 'as', 'UTF-8');
+    $mdl = mb_convert_kana(kv_model_display($p['model_number'], $p['name']), 'as', 'UTF-8');
+    $mkh = mb_convert_kana($mk, 'as', 'UTF-8');
+    $jan = kv_jan($p);
+    $norm = static fn(string $s): string => preg_replace('/[^0-9a-z\p{Han}\p{Hiragana}\p{Katakana}ー]/u', '', mb_strtolower($s));
+    $rest = []; $brand = $mkh; $nm = $norm($mkh);
+    foreach (preg_split('/\s+/u', trim($t)) as $w) {
+        if ($w === '') { continue; }
+        if ($mdl !== '' && $norm($w) === $norm($mdl)) { continue; }        // 型番は最後に1回
+        // メーカー名は先頭に1回。商品名の中の「電菱(DENRYO)」「理研機器(リケン)」のような書き方のほうが詳しいので、それを先頭に使う
+        if ($nm !== '' && ($norm($w) === $nm || (mb_strlen($nm) >= 2 && strpos($norm($w), $nm) === 0 && preg_match('/[(（]/u', $w)))) {
+            if (mb_strlen($w) > mb_strlen($brand)) { $brand = $w; }
+            continue;
+        }
+        if (preg_match('/^\d{13}$/', $w) && ($jan === '' || $w === $jan)) { continue; }   // 商品名に入っている JAN
+        $rest[] = $w;
+    }
+    $body = implode(' ', $rest);
+    // 空白を含む型番（「M27 14.5(mm)」など）は1語ずつでは見つからないので、本文に型番がそのまま残っていれば足さない
+    $tail = ($mdl !== '' && preg_match('/[0-9A-Za-z]/', $mdl) && mb_stripos($body, $mdl) === false) ? ' ' . $mdl : '';
+    $out = trim(($brand !== '' ? $brand . ' ' : '') . $body . $tail);
+    return kv_gshop_text($out !== '' ? $out : $t, 150);
+}
+
+/**
+ * 商品の仕様（g:product_detail）。商品説明の「仕様」の表（1行に見出しと値の2つのマス）と、「容量：2L」のような行から取る（2026-12-03）。
+ * 細かい条件（容量・電圧・材質など）で検索した人に出やすくするため。型式・製品名など題名と同じものは入れない。1商品25項目まで。
+ */
+function kv_gshop_details(string $desc): array
+{
+    $out = []; $seen = [];
+    $clean = static fn(string $s): string => trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['<br>', '<br />', '<br/>'], ' ', $s)), ENT_QUOTES, 'UTF-8')));
+    $skip = '/^(型式|型番|品番|製品名|品名|商品名|メーカー|メーカー名|ブランド|JAN|JANコード|価格|定価|備考|注意|その他)$/u';
+    $add = static function (string $k, string $v) use (&$out, &$seen, $skip) {
+        $k = mb_convert_kana($k, 'as', 'UTF-8'); $v = mb_convert_kana($v, 'as', 'UTF-8');
+        if ($k === '' || $v === '' || mb_strlen($k) > 40 || mb_strlen($v) > 300 || preg_match($skip, $k) || isset($seen[$k]) || count($out) >= 25) { return; }
+        $seen[$k] = true; $out[] = [$k, $v];
+    };
+    if (preg_match_all('#<tr[^>]*>(.*?)</tr>#is', $desc, $rows)) {
+        foreach ($rows[1] as $r) {
+            if (preg_match_all('#<t[hd][^>]*>(.*?)</t[hd]>#is', $r, $c) && count($c[1]) === 2) { $add($clean($c[1][0]), $clean($c[1][1])); }
+        }
+    }
+    if (!$out) {
+        $txt = html_entity_decode(strip_tags(str_replace(['<br>', '<br />', '<br/>', '</p>', '</li>'], "\n", $desc)), ENT_QUOTES, 'UTF-8');
+        if (preg_match_all('/^[\s・■●]*(容量|電圧|電源|出力|定格[^：:\n]{0,8}|消費電力|周波数|寸法|外形寸法|本体寸法|サイズ|重量|質量|本体質量|材質|入数|吐出量|最大吐出量|流量|揚程|全揚程|口径|吸込口径|吐出口径|圧力|最高圧力|使用圧力|回転数|能力|使用温度[^：:\n]{0,6}|適用[^：:\n]{0,8}|色|カラー|長さ|全長|幅|高さ|規格)\s*[：:]\s*([^\n]{1,120})$/mu', $txt, $m, PREG_SET_ORDER)) {
+            foreach ($m as $x) { $add(trim($x[1]), trim($x[2])); }
+        }
+    }
+    return $out;
+}
+
 function kv_gshop_build(string $path): array
 {
     $db = kv_db();
     $makers = []; foreach ($db->query('SELECT id,name FROM makers') as $m) { $makers[(int)$m['id']] = $m['name']; }
     // Google の商品カテゴリ。おちゃのこネット時代のフィード（gfeed.xml）で商品ごとに付けていたものを引き継ぐ（kv_data/gshop_gpc.json: 商品ID => カテゴリ）
     $gpc = is_file(KV_DATA . '/gshop_gpc.json') ? (json_decode((string)file_get_contents(KV_DATA . '/gshop_gpc.json'), true) ?: []) : [];
+    // 店のカテゴリ（product_type）→ Google の商品カテゴリの番号（2026-12-03）。引き継いだ商品ごとのカテゴリは4,022点が「発電機関連用品」など
+    // 付け間違いが多く、約1万2千点は無かったため、店のカテゴリごとに Google の公式の一覧（taxonomy-with-ids.ja-JP）から選んだ番号を優先する。
+    // kv_data/gshop_gpc_map.json = {"親 > 子": 番号}（作り方: kvcart-sales/gshop_improve_20261203/）
+    $gpcMap = is_file(KV_DATA . '/gshop_gpc_map.json') ? (json_decode((string)file_get_contents(KV_DATA . '/gshop_gpc_map.json'), true) ?: []) : [];
     $cats = []; foreach ($db->query('SELECT id,name,parent_name FROM categories') as $c) { $cats[(int)$c['id']] = trim(($c['parent_name'] ? $c['parent_name'] . ' > ' : '') . $c['name']); }
     // これまでに売れた商品（custom_label_0 = sold）。広告をこの印の商品だけに絞るため（2026-11-18）。
     // 移行前のショップの受注は kv_data/sold_products.json（{"商品ID": 回数}）、移行後はこのシステムの受注（キャンセル除く）
@@ -73,7 +138,7 @@ function kv_gshop_build(string $path): array
         if ($img !== kv_abs((string)$p['image_url'])) { $skip['拡大画像を使用']++; }
         $mk = $makers[(int)$p['maker_id']] ?? '';
         // 商品ページの題名と同じ形（型番を先頭に1回・繰り返しを外す・メーカー名を足す）。JAN は g:gtin で渡すので題名からは外す（2026-11-27）
-        $title = kv_gshop_text(preg_replace('/ JAN \d{8,13}$/', '', kv_product_title($p, $mk)), 150);
+        $title = kv_gshop_title($p, $mk);
         $mdl = kv_model_display($p['model_number'], $p['name']);
         $desc = kv_gshop_text((string)$p['description'], 4000);
         if (mb_strlen($desc) < 30) {
@@ -102,7 +167,8 @@ function kv_gshop_build(string $path): array
               . ($jan !== '' ? '<g:gtin>' . $jan . '</g:gtin>' : '')
               . ($mdl !== '' ? '<g:mpn>' . $x($mdl) . '</g:mpn>' : '')
               . ($jan === '' && ($mdl === '' || $mk === '') ? '<g:identifier_exists>no</g:identifier_exists>' : '')
-              . (!empty($gpc[(string)$p['id']]) ? '<g:google_product_category>' . $x($gpc[(string)$p['id']]) . '</g:google_product_category>' : '')
+              . (($gc = $gpcMap[$cats[(int)$p['category_id']] ?? ''] ?? ($gpc[(string)$p['id']] ?? '')) !== '' && $gc !== null ? '<g:google_product_category>' . $x($gc) . '</g:google_product_category>' : '')
+              . implode('', array_map(fn($d) => '<g:product_detail><g:section_name>仕様</g:section_name><g:attribute_name>' . $x($d[0]) . '</g:attribute_name><g:attribute_value>' . $x($d[1]) . '</g:attribute_value></g:product_detail>', kv_gshop_details((string)$p['description'])))
               . (!empty($ov['color']) ? '<g:color>' . $x($ov['color']) . '</g:color>' : '')
               . (isset($cats[(int)$p['category_id']]) ? '<g:product_type>' . $x(($mk !== '' ? '' : '') . $cats[(int)$p['category_id']]) . '</g:product_type>' : '')
               . (isset($sold[(string)$p['id']]) ? '<g:custom_label_0>sold</g:custom_label_0>' : '<g:custom_label_0>unsold</g:custom_label_0>')
@@ -168,7 +234,7 @@ function kv_gshop_ensure(): string
     // 広告から外す指定（メーカー・商品）を変えたときも作り直す（2026-11-26 指定を足してもフィードが6時間変わらなかった）
     $newer = false;
     // 写真の上書き（gshop_override.json）・仮画像の指定を変えたときも（2026-11-30 画像エラーの写真を差し替えてもフィードが変わらなかった）
-    foreach ([$plog, KV_DATA . '/gshop_noad_makers.json', KV_DATA . '/gshop_noad_products.json', KV_DATA . '/gshop_override.json', KV_DATA . '/gshop_noimage.json'] as $f) {
+    foreach ([$plog, KV_DATA . '/gshop_noad_makers.json', KV_DATA . '/gshop_noad_products.json', KV_DATA . '/gshop_override.json', KV_DATA . '/gshop_noimage.json', KV_DATA . '/gshop_gpc_map.json'] as $f) {
         if (is_file($f) && is_file($path) && filemtime($f) > filemtime($path)) { $newer = true; }
     }
     if ($age > 6 * 3600 || ($last !== '' && strtotime($last) > filemtime($path)) || $newer) {
