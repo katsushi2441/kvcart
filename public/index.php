@@ -737,6 +737,10 @@ function kv_page_product(int $id): void
         }
     }
     $p = kv_product($id);
+    // 公開前の確認ページ（2026-12-03 松栄電子工業 EM-K03「掲載したらパスワードをかけて、仕入先に確認してから公開」）。
+    // 非公開（hidden=1）の商品のうち kv_data/product_preview.json に載っている番号だけ、パスワードを入れた人に見せる。
+    $preview = false;
+    if (!$p && ($pv = kv_preview_gate($id)) !== null) { $p = $pv; $preview = true; }
     if (!$p) { kv_page_retired($id); return; }
     // さっき見た商品を覚えておき、空のカートを開いた人に「カートに入れる」を出す（2026-12-03 ユーザー指示「空のカートからログインに行かない導線にして」）
     if (session_status() === PHP_SESSION_ACTIVE && empty($p['hidden'])) {
@@ -815,8 +819,13 @@ function kv_page_product(int $id): void
         ['@type' => 'BreadcrumbList', 'itemListElement' => $crumbs],
         ['@type' => 'FAQPage', 'mainEntity' => array_map(fn($x) => ['@type' => 'Question', 'name' => $x[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $x[1]]], $pfaq)],
     ]];
+    if ($preview) { header('X-Robots-Tag: noindex, nofollow'); }
     kv_head(kv_product_title($p), $desc, '/product/' . $id,
-            ['og_type' => 'product', 'image' => $p['image_url'], 'jsonld' => $graph]);
+            ['og_type' => 'product', 'image' => $p['image_url'], 'jsonld' => $graph, 'noindex' => $preview]);
+    if ($preview) {
+        echo '<div class="wrap"><div class="alert" style="margin:12px 0;font-weight:700">これは公開前の確認用ページです（まだ公開していません。検索エンジンにも出ません）。'
+           . 'ご確認いただいたあとに公開します。</div></div>';
+    }
     echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a>'
        . ($mk ? ' › <a href="' . kv_url('product-group/' . (int)$mk['id']) . '">' . kv_e($mk['name']) . '</a>' : '')
        . ($cat ? ' › <a href="' . kv_url('product-list/' . (int)$cat['id']) . '">' . kv_e($cat['name']) . '</a>' : '')
@@ -924,6 +933,9 @@ function kv_page_product(int $id): void
         if ($opt_html !== '' && !empty($_GET['need_option'])) {
             $opt_html = '<div class="alert">オプションを選んでから「カートに入れる」を押してください。</div>' . $opt_html;
         }
+        if ($preview) {
+            echo '<p class="src" style="font-weight:700">（公開後、ここに「カートに入れる」が出ます）</p>';
+        } else
         echo '<form method="post" action="' . kv_url('cart') . '">' . $opt_html
            . '<input type="hidden" name="add" value="' . (int)$p['id'] . '">'
            . '<input type="hidden" name="csrf" value="' . kv_e(kv_csrf()) . '">'
@@ -999,6 +1011,48 @@ function kv_related(array $p, int $n = 8): array
  * 移行しなかった商品のURL。**404を返さない。**
  * 旧サイトのブックマーク・検索結果から来た人を、同じメーカーの現行商品へ渡す。
  */
+/**
+ * 公開前の確認ページの入口（2026-12-03）。kv_data/product_preview.json = {"商品番号": {"hash": password_hash(...), "note": "…"}}。
+ * 載っていない番号・表示中の商品は null（いつもどおり）。載っている非公開の商品は、パスワードが合ったら商品の行を返す。
+ * 合うまではパスワードの画面を出して終わる（noindex）。合ったことはセッションに覚え、同じブラウザでは聞き直さない。
+ */
+function kv_preview_gate(int $id): ?array
+{
+    $f = KV_DATA . '/product_preview.json';
+    $map = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+    $cfg = $map[(string)$id] ?? null;
+    if (!is_array($cfg) || empty($cfg['hash'])) { return null; }
+    $st = kv_db()->prepare('SELECT * FROM products WHERE id=? AND hidden=1');
+    $st->execute([$id]);
+    $p = $st->fetch();
+    if (!$p) { return null; }
+    $ok = !empty($_SESSION['kv_preview'][(string)$id]);
+    $err = '';
+    if (!$ok && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['preview_pw'])) {
+        if (password_verify((string)$_POST['preview_pw'], (string)$cfg['hash'])) {
+            session_regenerate_id(true);
+            $_SESSION['kv_preview'][(string)$id] = 1;
+            header('Location: ' . kv_url('product/' . $id), true, 303);
+            exit;
+        }
+        sleep(2);   // 総当たりを遅くする
+        $err = 'パスワードが違います。';
+    }
+    if ($ok) { return $p; }
+    header('X-Robots-Tag: noindex, nofollow');
+    header('Cache-Control: no-store');
+    kv_head('公開前の確認ページ', '', '/product/' . $id, ['noindex' => true]);
+    echo '<div class="wrap" style="max-width:520px"><h1>公開前の確認ページ</h1>'
+       . '<p>このページは、公開前に内容をご確認いただくためのものです。お知らせしたパスワードを入れてください。</p>'
+       . ($err !== '' ? '<div class="alert">' . kv_e($err) . '</div>' : '')
+       . '<form method="post" action="' . kv_url('product/' . $id) . '">'
+       . '<label class="src">パスワード <input type="password" name="preview_pw" autocomplete="current-password" required '
+       . 'style="width:220px;padding:8px;border:2px solid #cfdae4;border-radius:8px"></label> '
+       . '<button class="btn" type="submit">開く</button></form></div>';
+    kv_footer();
+    exit;
+}
+
 function kv_page_retired(int $id): void
 {
     $r = kv_retired($id);

@@ -274,6 +274,31 @@ function kv_admin_variations_from_post(array $post, ?string $old): ?string
     return json_encode(['options' => $opts, 'data' => []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
+/** 公開前の確認用パスワード（2026-12-03）。kv_data/product_preview.json に番号ごとのハッシュを持つ（index.php の kv_preview_gate が読む）。 */
+function kv_preview_map(): array
+{
+    $f = KV_DATA . '/product_preview.json';
+    return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+}
+
+function kv_preview_has(int $id): bool
+{
+    return !empty(kv_preview_map()[(string)$id]['hash']);
+}
+
+function kv_preview_save(int $id, array $post): void
+{
+    $pw = trim((string)($post['preview_pw'] ?? ''));
+    $clear = !empty($post['preview_clear']);
+    if ($pw === '' && !$clear) { return; }
+    $map = kv_preview_map();
+    if ($pw !== '') { $map[(string)$id] = ['hash' => password_hash($pw, PASSWORD_DEFAULT), 'set_at' => date('c')]; }
+    else { unset($map[(string)$id]); }
+    $f = KV_DATA . '/product_preview.json';
+    file_put_contents($f . '.new', json_encode($map, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    rename($f . '.new', $f);
+}
+
 function kv_admin_product(): void
 {
     $id = (int)($_GET['id'] ?? 0);
@@ -325,10 +350,12 @@ function kv_admin_product(): void
                        ->execute(array_merge([$nid], array_values($v), [date('c'), date('c')]));
                 kv_db()->prepare('DELETE FROM retired_products WHERE id=?')->execute([$nid]);
                 kv_plog($nid, [], $v, $do === 'copy' ? '商品 ' . $id . ' を複製して新規' : '新規登録');
+                kv_preview_save($nid, $_POST);
                 header('Location: ?a=product&id=' . $nid . '&saved=new');
                 exit;
             }
             kv_pupdate($id, $v, '商品の編集');
+            kv_preview_save($id, $_POST);
             header('Location: ?a=product&id=' . $id . '&saved=1');
             exit;
         }
@@ -344,7 +371,8 @@ function kv_admin_product(): void
     $cats = []; foreach (kv_admin_categories_all() as $c) { $cats[$c['id']] = ($c['parent_name'] ? $c['parent_name'] . ' › ' : '') . $c['name']; }
     $chk = fn($k) => !empty($p[$k]) ? ' checked' : '';
     $num = fn($k) => $p[$k] === null || $p[$k] === '' ? '' : (string)(int)$p[$k];
-    echo '<p><a href="?a=products">← 商品一覧</a>' . ($id && !$p['hidden'] ? '　<a href="' . kv_url('product/' . $id) . '" target="_blank" rel="noopener">店で見る</a>' : '') . '</p>';
+    echo '<p><a href="?a=products">← 商品一覧</a>' . ($id && !$p['hidden'] ? '　<a href="' . kv_url('product/' . $id) . '" target="_blank" rel="noopener">店で見る</a>' : '')
+       . ($id && $p['hidden'] && kv_preview_has($id) ? '　<a href="' . kv_url('product/' . $id) . '" target="_blank" rel="noopener">確認用ページを開く（パスワードあり）</a>' : '') . '</p>';
     echo '<form method="post" enctype="multipart/form-data" class="panel"><input type="hidden" name="csrf" value="' . kv_e(kv_csrf()) . '">'
        . '<table class="ftbl">'
        . '<tr><th>商品名</th><td><input class="in" name="name" value="' . kv_e($p['name']) . '" required></td></tr>'
@@ -359,6 +387,9 @@ function kv_admin_product(): void
        . '<tr><th>状態</th><td><label><input type="checkbox" name="hidden" value="1"' . $chk('hidden') . '> 非表示（店に出さない）</label><br>'
        . '<label><input type="checkbox" name="price_unspecified" value="1"' . $chk('price_unspecified') . '> お問い合わせ品（カートで買えず「価格・納期を問い合わせる」にする）</label><br>'
        . '<label><input type="checkbox" name="tax_reduce" value="1"' . $chk('tax_reduce') . '> 軽減税率（8%）</label></td></tr>'
+       . '<tr><th>公開前の確認用パスワード</th><td>' . ($id && kv_preview_has($id) ? '<span class="tag gr">設定済み</span> <label class="src"><input type="checkbox" name="preview_clear" value="1"> 外す</label><br>' : '')
+       . '<input class="in" type="text" name="preview_pw" value="" autocomplete="off" style="max-width:220px" placeholder="' . ($id && kv_preview_has($id) ? '変えるときだけ入れる' : '') . '">'
+       . '<div class="src">「非表示」の商品にパスワードを決めると、商品ページ（' . kv_e(kv_base_url()) . '/product/番号）をパスワードを入れた人だけが見られます。仕入先に公開前の確認をお願いするときに使います。検索エンジンには出ません。「非表示」を外して公開すると、パスワードは要らなくなります。</div></td></tr>'
        . '<tr><th>メーカー</th><td>' . kv_sel('maker_id', $makers, $p['maker_id'], '（なし）') . '</td></tr>'
        . ($id ? '<tr><th>お支払い方法</th><td>' . kv_sel('pay', KV_PAY_LABELS, kv_payment_rules()['products'][(string)$id] ?? '', 'メーカーの指定に従う（' . (KV_PAY_LABELS[kv_payment_rules()['makers'][(string)(int)$p['maker_id']] ?? 'all'] ?? 'すべて') . '）') . '</td></tr>' : '')
        . '<tr><th>カテゴリ</th><td>' . kv_sel('category_id', $cats, $p['category_id'], '（なし）') . '</td></tr>'
