@@ -738,6 +738,10 @@ function kv_page_product(int $id): void
     }
     $p = kv_product($id);
     if (!$p) { kv_page_retired($id); return; }
+    // さっき見た商品を覚えておき、空のカートを開いた人に「カートに入れる」を出す（2026-12-03 ユーザー指示「空のカートからログインに行かない導線にして」）
+    if (session_status() === PHP_SESSION_ACTIVE && empty($p['hidden'])) {
+        $_SESSION['kv_seen'] = array_slice(array_values(array_unique(array_merge([(int)$p['id']], array_map('intval', (array)($_SESSION['kv_seen'] ?? []))))), 0, 4);
+    }
     $mk = $p['maker_id'] ? kv_maker((int)$p['maker_id']) : null;
     $cat = $p['category_id'] ? kv_category((int)$p['category_id']) : null;
     $incl = kv_price_incl($p);

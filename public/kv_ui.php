@@ -330,10 +330,10 @@ function kv_header(): void
        . '<button class="btn" type="submit">検索</button></form>'
        . (function_exists('kv_member_current') && kv_member_current()
           ? '<a class="btn ghost" href="' . kv_url('member') . '">マイページ</a>'
-          : '<a class="btn ghost" href="' . kv_url('member/login') . '">ログイン</a>')
+          : (!empty($GLOBALS['kv_hide_login']) ? '' : '<a class="btn ghost" href="' . kv_url('member/login') . '">ログイン</a>'))
        . '<a class="btn ghost" href="' . kv_url('cart') . '">カート</a>'
        . '<img class="mascot" src="' . kv_url('img/brand/kurage-mascot.webp') . '" width="265" height="300" alt="Kurage">'
-       . '</div></header>' . (function_exists('kv_member_campaign_bar') ? kv_member_campaign_bar() : '') . kv_campaign_bar() . kv_value_strip();
+       . '</div></header>' . (function_exists('kv_member_campaign_bar') && empty($GLOBALS['kv_hide_login']) ? kv_member_campaign_bar() : '') . kv_campaign_bar() . kv_value_strip();
 }
 
 /**

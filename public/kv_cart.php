@@ -178,15 +178,54 @@ function kv_page_cart(): void
         return;
     }
     $r = kv_cart_lines();
+    // 空のカートでは、ヘッダーと会員の帯の「ログイン」を出さない。空のカートを開いた人がログインの画面へ行って
+    // 帰ってしまった（2026-12-03 08:36、無料ショッピングから来たスマホの人）。ご注文にログインは要らない。
+    if (!$r['lines']) { $GLOBALS['kv_hide_login'] = true; }
     kv_head('ショッピングカート', '', '/cart', ['noindex' => true]);
     echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">ホーム</a> ｜ ショッピングカート</nav>'
        . '<h1>ショッピングカート</h1>';
     kv_steps(0);
     if (!$r['lines']) {
-        echo '<div class="note">カートは空です。<br>'
-           . 'カートに商品が入らない場合は、クッキーの設定が有効になっていない可能性があります。'
-           . 'ブラウザの設定をご確認ください。</div>'
-           . '<p><a class="btn" href="' . kv_url('') . '">買い物を続ける</a></p></div>';
+        echo '<div class="note">カートは空です。商品ページの「カートに入れる」を押すと、ここに入ります。'
+           . '<b>ご注文にログインや会員登録は要りません</b>（会員登録はご注文の画面でできます。パスワードは不要です）。</div>';
+        // さっき見ていた商品（商品ページで覚えたもの＋直前のページ）を、この画面からそのままカートに入れられるようにする
+        $ids = array_map('intval', (array)($_SESSION['kv_seen'] ?? []));
+        if (preg_match('#/product/(\d+)#', (string)($_SERVER['HTTP_REFERER'] ?? ''), $m)) { array_unshift($ids, (int)$m[1]); }
+        $seen = [];
+        foreach (array_unique($ids) as $sid) {
+            $sp = kv_product($sid);
+            if ($sp && empty($sp['hidden'])) { $seen[] = $sp; }
+            if (count($seen) >= 4) { break; }
+        }
+        if ($seen) {
+            echo '<h2 style="font-size:18px;margin:18px 0 8px">さっき見ていた商品</h2><div class="seenlist">';
+            foreach ($seen as $sp) {
+                $incl = kv_price_incl($sp);
+                $addable = $incl !== null && !kv_inquiry_only($sp) && kv_stock_orderable($sp) && kv_variation_pick($sp, []) !== null;
+                echo '<div class="seen"><a class="th" href="' . kv_url('product/' . (int)$sp['id']) . '">'
+                   . ($sp['image_url'] ? '<img src="' . kv_e(kv_img($sp['image_url'])) . '" alt="' . kv_e($sp['name']) . '" loading="lazy">' : '')
+                   . '</a><div class="bd"><a class="nm" href="' . kv_url('product/' . (int)$sp['id']) . '">' . kv_e($sp['name']) . '</a>'
+                   . '<div class="pr">' . ($incl === null ? '<small>価格・納期はお問い合わせください</small>' : number_format($incl) . '円<small> 税込</small>') . '</div>';
+                if ($addable) {
+                    echo '<form method="post" action="' . kv_url('cart') . '"><input type="hidden" name="csrf" value="' . kv_e(kv_csrf()) . '">'
+                       . '<input type="hidden" name="add" value="' . (int)$sp['id'] . '"><input type="hidden" name="qty" value="1">'
+                       . '<button class="btn" type="submit">カートに入れる</button></form>';
+                } else {
+                    echo '<a class="btn ghost" href="' . kv_url('product/' . (int)$sp['id']) . '">商品ページで選ぶ</a>';
+                }
+                echo '</div></div>';
+            }
+            echo '</div><style>.seenlist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}'
+               . '.seen{display:flex;gap:12px;align-items:center;border:1px solid #d8e2ea;border-radius:10px;padding:10px;background:#fff}'
+               . '.seen .th{flex:0 0 88px}.seen .th img{width:88px;height:auto;max-height:88px;object-fit:contain;display:block}'
+               . '.seen .bd{flex:1;min-width:0}.seen .nm{display:block;font-weight:700;font-size:14px;line-height:1.4;color:#123}'
+               . '.seen .pr{margin:4px 0 8px;font-weight:800}.seen .btn{padding:8px 14px}</style>';
+        }
+        echo '<form class="search" method="get" action="' . kv_url('search') . '" style="margin:18px 0 8px;display:flex;gap:8px;max-width:560px">'
+           . '<input type="text" name="q" placeholder="商品名・型番・JANで探す" aria-label="商品検索" style="flex:1;padding:9px;border:2px solid #cfdae4;border-radius:8px">'
+           . '<button class="btn" type="submit">検索</button></form>'
+           . '<p><a class="btn" href="' . kv_url('') . '">買い物を続ける</a> <a class="btn ghost" href="' . kv_url('makers') . '">メーカーから探す</a></p>'
+           . '<p class="src">カートに入れても空のままのときは、ブラウザのクッキーが無効になっている可能性があります。設定をご確認いただくか、<a href="' . kv_url('contact') . '">お問い合わせ</a>ください。</p></div>';
         kv_footer();
         return;
     }
