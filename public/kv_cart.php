@@ -180,7 +180,7 @@ function kv_page_cart(): void
     $r = kv_cart_lines();
     // 空のカートでは、ヘッダーと会員の帯の「ログイン」を出さない。空のカートを開いた人がログインの画面へ行って
     // 帰ってしまった（2026-12-03 08:36、無料ショッピングから来たスマホの人）。ご注文にログインは要らない。
-    if (!$r['lines']) { $GLOBALS['kv_hide_login'] = true; }
+    if (!$r['lines']) { $GLOBALS['kv_hide_login'] = true; $GLOBALS['kv_fold_bars'] = true; }
     kv_head('ショッピングカート', '', '/cart', ['noindex' => true]);
     echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">ホーム</a> ｜ ショッピングカート</nav>'
        . '<h1>ショッピングカート</h1>';

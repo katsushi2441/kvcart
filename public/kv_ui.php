@@ -333,7 +333,10 @@ function kv_header(): void
           : (!empty($GLOBALS['kv_hide_login']) ? '' : '<a class="btn ghost" href="' . kv_url('member/login') . '">ログイン</a>'))
        . '<a class="btn ghost" href="' . kv_url('cart') . '">カート</a>'
        . '<img class="mascot" src="' . kv_url('img/brand/kurage-mascot.webp') . '" width="265" height="300" alt="Kurage">'
-       . '</div></header>' . (function_exists('kv_member_campaign_bar') && empty($GLOBALS['kv_hide_login']) ? kv_member_campaign_bar() : '') . kv_campaign_bar() . kv_value_strip();
+       . '</div></header>' . (function_exists('kv_member_campaign_bar') && empty($GLOBALS['kv_hide_login']) ? kv_member_campaign_bar() : '') . (empty($GLOBALS['kv_fold_bars']) ? kv_campaign_bar() . kv_value_strip()
+            // 空のカートでは、キャンペーンと安さの理由の帯を畳む（スマホでカートの中身が画面2枚分下がるため。2026-12-03 ユーザー指示）
+            : '<details class="foldbars"><summary>キャンペーン実施中・安さの理由（タップで開く）</summary>' . kv_campaign_bar() . kv_value_strip() . '</details>'
+              . '<style>.foldbars>summary{cursor:pointer;background:#c62828;color:#fff;font-weight:800;font-size:14px;padding:8px 16px;list-style:none}.foldbars>summary::-webkit-details-marker{display:none}.foldbars>summary::before{content:"▶ ";font-size:11px}.foldbars[open]>summary::before{content:"▼ "}</style>');
 }
 
 /**
