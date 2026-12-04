@@ -61,7 +61,7 @@ function kv_gshop_title(array $p, string $mk): string
     }
     $body = implode(' ', $rest);
     $head = '';
-    if ($mdl !== '' && preg_match('/[0-9A-Za-z]/', $mdl)) {
+    if ($mdl !== '' && preg_match('/[0-9A-Za-z]/', $mdl) && !preg_match('/^[A-Z]{4}\d{4}$/', $mdl)) {   // 岸保の商品コード（EHSL2301）は型式ではない
         // 空白を含む型番（「KEW 5204BT」など）は1語ずつでは見つからず本文に残るので、本文から抜いて先頭に置く
         $at = mb_stripos($body, $mdl);
         if ($at !== false) { $body = trim(preg_replace('/\s+/u', ' ', mb_substr($body, 0, $at) . ' ' . mb_substr($body, $at + mb_strlen($mdl)))); }
