@@ -34,6 +34,7 @@ function kv_entry_touch(): void
     $external = $rh !== '' && !in_array($rh, kv_ent_hosts(), true);
     $old = kv_entry_get();
     $stale = !$old || (time() - (int)($old['t'] ?? 0)) > KV_ENT_DAYS * 86400;
+    if ($marked && $rh !== '' && !$external) { $marked = false; }   // サイトの中のリンクに付けた印（?ref=guide-… 等）は入口にしない
     if (!$marked && !$external && !$stale) { return; }
     if (!$marked && !$external && $old && $rh !== '') { return; }   // サイトの中を回っているだけ
     // URL は印だけ残す（gclid の値・その他の引数は捨てる）
