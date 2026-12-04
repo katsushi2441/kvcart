@@ -70,7 +70,8 @@ function kv_gshop_title(array $p, string $mk): string
         // 型番の欄が仕入先の品番や JAN の商品（「KYS-EGTK1101」「PAO-4975846031388」）は、商品名の中の型式らしい語（英字で始まり数字を含む
         // 「KNB-2」「DCC-600」「PK2120」）を先頭に出す。材質・電源・規格（SUS304・AC100V・IP65）と「〜用」の付いた対応機種は型式として扱わない
         foreach ($rest as $i => $w) {
-            if (preg_match('/^(SUS|AC|DC|JIS|ISO|IP|USB|LED|PS|No)\d/i', $w)) { continue; }
+            // 鋼材（VG10・AUS10・SKD11）と、岸保の商品コード（英字4＋数字4の EPIN0202）も型式ではない（2026-12-04 村斗の牛刀が「VG10 下村工業 …」になっていた）
+            if (preg_match('/^(SUS|AC|DC|JIS|ISO|IP|USB|LED|PS|No|VG|AUS|SKD?|SCM)-?\d/i', $w) || preg_match('/^[A-Z]{4}\d{4}$/', $w)) { continue; }
             if (preg_match('/^[A-Za-z][0-9A-Za-z]*(?:-[0-9A-Za-z]+)+$/', $w) && preg_match('/\d/', $w) || preg_match('/^[A-Z]{2,}\d{2,}[0-9A-Za-z]*$/', $w)) {
                 unset($rest[$i]); $body = implode(' ', $rest); $head = $w . ' '; break;
             }
