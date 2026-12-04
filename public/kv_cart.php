@@ -501,6 +501,7 @@ function kv_page_confirm(): void
     if (!in_array($c['payment'], kv_cart_payment_methods($r)['methods'], true)) { header('Location: ' . kv_url('cart/delivery')); return; }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!kv_csrf_ok()) { http_response_code(400); echo '不正なリクエストです'; return; }
+        if (function_exists('kv_entry_get')) { $c['_entry'] = kv_entry_get(); }   // 注文の経路（kv_channel.php）。カード払いは決済待ちに一緒に残る
         // カード払いは、ここでは注文を作らない。決済が終わってから注文にする（2026-11-18 ユーザー指示）。
         // カートと入力は決済が終わるまで残す（決済をやめても確認画面からやり直せる）
         if (($c['payment'] ?? '') === 'stripe' && kv_stripe_ready()) {
@@ -515,7 +516,7 @@ function kv_page_confirm(): void
         }
         $c['_member_disc'] = kv_member_campaign_discount($r, $c);   // 会員様の銀行振込2%引き（注文を作ったあと kv_member_after_order で付ける）
         $oid = kv_order_create($r, $c);
-        kv_cart_event_order($c, (int)$oid);
+        kv_cart_event_order(kv_cart_get(), (int)$oid);   // $c は入力（お届け先など）。カートの中身で記録する（12/4 まで $c を渡していて、銀行振込の注文が記録されなかった）
         kv_cart_set([]);
         unset($_SESSION['checkout']);
         $_SESSION['last_order'] = $oid;

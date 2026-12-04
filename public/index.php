@@ -26,10 +26,12 @@ require __DIR__ . '/kv_stripe.php';
 require __DIR__ . '/kv_pages.php';
 require __DIR__ . '/kv_feed.php';   // Google ショッピングの商品フィード
 require __DIR__ . '/kv_guide.php';  // 選び方ガイド（/guide・2026-11-19）
+require_once __DIR__ . '/kv_channel.php'; // 注文の経路（入口をクッキーに覚える・2026-12-04）
 
 // **セッションは出力より前に始める。** kv_head() を呼んだ後に session_start() すると
 // 「headers already sent」でクッキーが出ず、CSRFが毎回外れる（実測で踏んだ）。
 kv_session();
+kv_entry_touch();   // 外から来たときの入口を覚える（注文の経路に使う。出力より前）
 
 // パスの取り出し。**環境によって PATH_INFO が来たり来なかったりする**ので、
 // どちらから取っても最後に必ず KV_BASE を剥がす。

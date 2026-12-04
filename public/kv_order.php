@@ -11,6 +11,8 @@
  */
 declare(strict_types=1);
 
+require_once __DIR__ . '/kv_channel.php';   // 注文の経路（カード払いの通知 stripe_webhook.php から注文を作るときも要る）
+
 const KV_FLAGS = [
     'received' => '受注',
     'paid'     => '入金',
@@ -76,6 +78,10 @@ function kv_order_schema(): void
         foreach (['stripe_customer' => 'TEXT', 'stripe_pm' => 'TEXT', 'auth_capture_before' => 'TEXT'] as $c => $t) {
             if (!$has('orders', $c)) { kv_db()->exec("ALTER TABLE orders ADD COLUMN $c $t"); }
         }
+        // 注文の経路（2026-12-04 ユーザー指示「受注のデータのところに、注文の経路を表示してほしい」・kv_channel.php）
+        foreach (['channel' => 'TEXT', 'channel_detail' => 'TEXT'] as $c => $t) {
+            if (!$has('orders', $c)) { kv_db()->exec("ALTER TABLE orders ADD COLUMN $c $t"); }
+        }
         if (!$has('mail_templates', 'label')) { kv_db()->exec('ALTER TABLE mail_templates ADD COLUMN label TEXT'); }
         if (!$has('mail_templates', 'kind'))  { kv_db()->exec('ALTER TABLE mail_templates ADD COLUMN kind TEXT'); }
         // 区分を記録する前に送ったメールは、件名から区分を当てる
@@ -137,6 +143,15 @@ function kv_order_create(array $cart, array $post): int
                       $l['unit'], $l['qty'], $l['amount'], $l['tax']]);
     }
     kv_log($oid, 'created', '注文を受け付けました');
+    // 注文の経路（kv_channel.php）。管理画面の代理入力は「店で入力」
+    if (!empty($post['_admin_entry']) || defined('KV_ADMIN')) {
+        $ch = ['店で入力', ''];
+    } elseif (function_exists('kv_channel_of')) {
+        $ch = kv_channel_of(is_array($post['_entry'] ?? null) ? $post['_entry'] : null);
+    } else {
+        $ch = ['（記録なし）', ''];
+    }
+    $db->prepare('UPDATE orders SET channel=?, channel_detail=? WHERE id=?')->execute([$ch[0], $ch[1], $oid]);
     $db->commit();
     // IP の記録とブラックリストの照合（kv_ops.php）。一致しても注文は止めず、店への通知と受注一覧に印を出す
     if (PHP_SAPI !== 'cli' && empty($post['_admin_entry'])) { kv_order_after_create($oid); }
