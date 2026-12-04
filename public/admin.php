@@ -263,7 +263,7 @@ function kv_admin_orders(): void
            . (($capAt = kv_capture_at($o)) !== ''
               ? '<div class="src" style="color:#14632f" title="売上確定 ' . kv_e(substr($capAt, 0, 16)) . '">売上確定 ' . kv_e(date('n/j', strtotime($capAt))) . '</div>' : '')
            . '</td>'
-           . '<td rowspan="2" class="src">' . ($o['payment'] === 'stripe' ? 'カード' : '振込') . kv_auth_badge($o) . '</td>'
+           . '<td rowspan="2" class="src">' . ($o['payment'] === 'stripe' ? 'カード' : '振込') . kv_auth_badge($o) . kv_bank_guide_badge($o) . '</td>'
            . '<td rowspan="2"><a class="btn gray" href="?a=order&id=' . $id . '">明細</a></td>';
         foreach (array_keys($order4) as $k) {
             $on = (int)$o['f_' . $k] === 1;
@@ -279,7 +279,7 @@ function kv_admin_orders(): void
         echo '</tr>';
     }
     echo '</table></div></form>'
-       . '<p class="src">メールマネジメントの上段は処理状況（赤＝完了。押すと切り替え）、下段はメール（押すとメールを書く画面。送ると青いチェック）。</p>';
+       . '<p class="src">メールマネジメントの上段は処理状況（赤＝完了。押すと切り替え）、下段はメール（押すとメールを書く画面。送ると青いチェック）。支払の欄の「在庫未確認」は、銀行振込で振込先の案内のメールをまだ送っていない注文、「振込先 案内済」は送って入金待ちの注文です。</p>';
     kv_pager($r, '?' . http_build_query(array_diff_key($_GET, ['p' => 1, 'done' => 1, 'mailed' => 1])));
     echo '</div>';
     kv_footer();
@@ -462,6 +462,7 @@ function kv_admin_order(): void
     echo kv_admin_doc_panel($o);
     echo kv_admin_po_panel($o);
     if ((int)$o['cancelled'] === 1) { echo '<div class="alert">この受注はキャンセルされています。</div>'; }
+    if (($gb = kv_bank_guide_badge($o)) !== '') { echo '<div class="panel" style="display:flex;gap:8px;align-items:center"><b>銀行振込</b>' . $gb . '<span class="src">在庫と納期を確かめて振込先を案内するメールを送ると「振込先 案内済」になります。</span></div>'; }
 
     // 4系統チェック
     echo '<div class="panel"><b>処理状況</b>'

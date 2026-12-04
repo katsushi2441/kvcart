@@ -86,6 +86,30 @@ function kv_docs_mail_has_bank(string $body): bool
     return strpos($body, '【お振込先】') !== false && strpos($body, '口座') !== false;
 }
 
+/** 銀行振込の注文に、振込先を案内するメール（在庫と納期を確かめたあとの案内）を最初に送った日時。まだなら ''。 */
+function kv_bank_guided_at(int $oid): string
+{
+    $st = kv_db()->prepare('SELECT at, body FROM order_mails WHERE order_id=? AND ok=1 ORDER BY at');
+    $st->execute([$oid]);
+    foreach ($st->fetchAll() as $m) { if (kv_docs_mail_has_bank((string)$m['body'])) { return (string)$m['at']; } }
+    return '';
+}
+
+/**
+ * 受注一覧・明細に出す印（2026-12-04 ユーザー指示「在庫未確認なのか、確認してメールしたのか、わかるようにしたい」）。
+ * 銀行振込・未入金・キャンセル以外の注文で、振込先の案内を送る前は「在庫未確認」、送ったあとは「振込先 案内済」と日付。
+ */
+function kv_bank_guide_badge(array $o): string
+{
+    if (($o['payment'] ?? '') !== 'bank' || (int)($o['f_paid'] ?? 0) === 1 || (int)($o['cancelled'] ?? 0) === 1) { return ''; }
+    $at = kv_bank_guided_at((int)$o['id']);
+    if ($at === '') {
+        return '<div><span class="tag" style="background:#fde8e7;color:#b3261e;white-space:nowrap" title="在庫と納期を確かめて、振込先を案内するメールをまだ送っていません">在庫未確認</span></div>';
+    }
+    return '<div><span class="tag" style="background:#e9f7ef;color:#14632f;white-space:nowrap" title="振込先を案内 ' . kv_e(substr($at, 0, 16)) . '・入金待ち">振込先 案内済 '
+         . kv_e(date('n/j', strtotime($at))) . '</span></div>';
+}
+
 /**
  * 書類ごとに「出せるか・発行日」を決める。戻り値: type => 発行日時（Y-m-d H:i:s）。出せない書類は入らない。
  * 書類をメールに添付して送ったことがあれば、その送った日を発行日にする（お客様の手元の書類と同じ日付）。
