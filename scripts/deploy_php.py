@@ -36,7 +36,13 @@ def get(name):
 
 server = {}
 for fn in a.files:
-    head = subprocess.run(["git", "-C", REPO, "show", a.base + ":public/" + fn], capture_output=True).stdout
+    hr = subprocess.run(["git", "-C", REPO, "show", a.base + ":public/" + fn], capture_output=True)
+    if hr.returncode != 0:   # 新しいファイル（base に無い）: 本番にも無いことを確かめて、控えは取らない（2026-12-04）
+        try:
+            f.size(fn); print(f"{fn}: {a.base} に無いのに本番にある。置かない"); f.quit(); sys.exit(3)
+        except ftplib.error_perm:
+            print(f"{fn}: 新しいファイル（本番にも無い）"); continue
+    head = hr.stdout
     server[fn] = get(fn)
     same = md5(server[fn]) == md5(head)
     print(f"{fn}: 本番と {a.base} {'同じ' if same else 'ちがう'}")
