@@ -165,6 +165,9 @@ function kv_gshop_build(string $path): array
     $noadP = is_file(KV_DATA . '/gshop_noad_products.json') ? (json_decode((string)file_get_contents(KV_DATA . '/gshop_noad_products.json'), true) ?: []) : [];
     // 広告に出さないメーカーでも、この商品だけは広告に出す（2026-12-03）。kv_data/gshop_ad_products.json = {"商品ID": "メモ"}
     $adP = is_file(KV_DATA . '/gshop_ad_products.json') ? (json_decode((string)file_get_contents(KV_DATA . '/gshop_ad_products.json'), true) ?: []) : [];
+    // 土日だけの広告に入れるメーカー（custom_label_2 = weekend）。広告に出す商品にだけ付ける（2026-12-06 土日専用ショッピング）
+    // kv_data/gshop_weekend_makers.json = {"メーカーID": "メーカー名"}
+    $wkM = is_file(KV_DATA . '/gshop_weekend_makers.json') ? (json_decode((string)file_get_contents(KV_DATA . '/gshop_weekend_makers.json'), true) ?: []) : [];
     $ovr = is_file(KV_DATA . '/gshop_override.json') ? (json_decode((string)file_get_contents(KV_DATA . '/gshop_override.json'), true) ?: []) : [];
     // お届け日数が分かっているメーカー（2026-12-03 ユーザー「精和産業は2-4日程度…有光、アールジェイ、電菱、未来舎、蔵王産業、タカラ工業、日動工業、タジマ、平野製作所、ジェフコム」）。
     // kv_data/gshop_delivery_makers.json = {"メーカーID": {"name": "…", "handling": [最短, 最長], "transit": [最短, 最長]}}（営業日）。
@@ -227,7 +230,8 @@ function kv_gshop_build(string $path): array
               . (!empty($ov['color']) ? '<g:color>' . $x($ov['color']) . '</g:color>' : '')
               . (isset($cats[(int)$p['category_id']]) ? '<g:product_type>' . $x(($mk !== '' ? '' : '') . $cats[(int)$p['category_id']]) . '</g:product_type>' : '')
               . (isset($sold[(string)$p['id']]) ? '<g:custom_label_0>sold</g:custom_label_0>' : '<g:custom_label_0>unsold</g:custom_label_0>')
-              . ((isset($noad[(string)(int)$p['maker_id']]) && !isset($adP[(string)(int)$p['id']])) || isset($noadP[(string)(int)$p['id']]) || kv_inquiry_only($p) ? '<g:custom_label_1>noad</g:custom_label_1>' : '<g:custom_label_1>ad</g:custom_label_1>')
+              . (($isNoad = ((isset($noad[(string)(int)$p['maker_id']]) && !isset($adP[(string)(int)$p['id']])) || isset($noadP[(string)(int)$p['id']]) || kv_inquiry_only($p))) ? '<g:custom_label_1>noad</g:custom_label_1>' : '<g:custom_label_1>ad</g:custom_label_1>')
+              . (!$isNoad && isset($wkM[(string)(int)$p['maker_id']]) ? '<g:custom_label_2>weekend</g:custom_label_2>' : '')
               // メーカーごとの納期（受注生産など）。Merchant Center の配送設定の準備日数より優先される
               . ($lt ? '<g:min_handling_time>' . (int)($lt['min'] ?? $lt['max']) . '</g:min_handling_time><g:max_handling_time>' . (int)$lt['max'] . '</g:max_handling_time>' : '')
               . '<g:shipping><g:country>JP</g:country><g:price>0 JPY</g:price>'
@@ -291,7 +295,7 @@ function kv_gshop_ensure(): string
     // 広告から外す指定（メーカー・商品）を変えたときも作り直す（2026-11-26 指定を足してもフィードが6時間変わらなかった）
     $newer = false;
     // 写真の上書き（gshop_override.json）・仮画像の指定を変えたときも（2026-11-30 画像エラーの写真を差し替えてもフィードが変わらなかった）
-    foreach ([$plog, KV_DATA . '/gshop_noad_makers.json', KV_DATA . '/gshop_noad_products.json', KV_DATA . '/gshop_ad_products.json', KV_DATA . '/gshop_override.json', KV_DATA . '/gshop_noimage.json', KV_DATA . '/gshop_gpc_map.json', KV_DATA . '/gshop_delivery_makers.json'] as $f) {
+    foreach ([$plog, KV_DATA . '/gshop_noad_makers.json', KV_DATA . '/gshop_noad_products.json', KV_DATA . '/gshop_ad_products.json', KV_DATA . '/gshop_override.json', KV_DATA . '/gshop_noimage.json', KV_DATA . '/gshop_gpc_map.json', KV_DATA . '/gshop_delivery_makers.json', KV_DATA . '/gshop_weekend_makers.json'] as $f) {
         if (is_file($f) && is_file($path) && filemtime($f) > filemtime($path)) { $newer = true; }
     }
     if ($age > 6 * 3600 || ($last !== '' && strtotime($last) > filemtime($path)) || $newer) {
