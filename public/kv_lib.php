@@ -159,7 +159,15 @@ function kv_yen($n): string
 /** カートでは買えず、お問い合わせで受ける商品か（price_unspecified=1。メーカーで販売中止になった品など・2026-11-16）。価格は表示する。 */
 function kv_inquiry_only(array $p): bool
 {
-    return (int)($p['price_unspecified'] ?? 0) === 1;
+    if ((int)($p['price_unspecified'] ?? 0) === 1) { return true; }
+    // 納期が「お問い合わせください」の商品（メーカー単位 maker_leadtime.json・商品単位 product_leadtime.json）は、
+    // 価格・在庫・送料が未確定なのでカートで買えない（2026-12-06 ユーザー指示「納期お問い合わせなのになんで注文できるんだよ」）。
+    // ただし、そのメーカーの中で普通に買えるようにした商品（在庫を数えない stock_unlimited=1）は例外で、カートで買える。
+    if ((int)($p['stock_unlimited'] ?? 0) !== 1 && function_exists('kv_product_leadtime')
+        && ($lt = kv_product_leadtime($p)) && mb_strpos((string)($lt['note'] ?? ''), 'お問い合わせください') === 0) {
+        return true;
+    }
+    return false;
 }
 
 function kv_price_incl(array $p): ?int
