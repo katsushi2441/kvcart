@@ -38,6 +38,7 @@ function kv_db(): PDO
         // 検索で全角・半角、英字の大小を区別しないため、SQL から kv_norm() を呼べるようにする（2026-11-16）
         if (method_exists($pdo, 'sqliteCreateFunction')) {
             $pdo->sqliteCreateFunction('kvnorm', fn($s) => kv_norm((string)$s), 1);
+            $pdo->sqliteCreateFunction('kvsq', fn($s) => kv_sq((string)$s), 1);
         }
     }
     return $pdo;
@@ -52,6 +53,34 @@ function kv_norm(string $s): string
     $s = mb_convert_kana($s, 'asKV', 'UTF-8');
     $s = str_replace(["\u{2010}", "\u{2011}", "\u{2012}", "\u{2013}", "\u{2212}", "\u{2015}"], '-', $s);
     return mb_strtolower($s, 'UTF-8');
+}
+
+/** 管理画面の検索で使う文字のそろえ方。kv_norm に加えて空白とハイフンを取る
+ *  （「飯塚秀伸」で「飯塚　秀伸」、「09038604227」で「090-3860-4227」、「swa220400」で「SWA-220400」が引ける）。 */
+function kv_sq(string $s): string
+{
+    return str_replace([' ', '-'], '', kv_norm($s));
+}
+
+/**
+ * 管理画面の検索の共通条件（2026-12-07）。語を空白で分け、どの語も、$cols の列か $extra の条件のどれかに合うものを探す。
+ * 全角・半角、英字の大小、空白、ハイフンは区別しない。$extra は ['kvsq(列) LIKE ? … の SQL' => ? の数]。
+ * 返り値は [条件の SQL（語が無ければ ''）, 引数]。
+ */
+function kv_like_where(string $q, array $cols, array $extra = []): array
+{
+    $fn = method_exists(kv_db(), 'sqliteCreateFunction');
+    $w = []; $a = [];
+    foreach (array_slice(array_filter(preg_split('/\s+/u', trim(kv_norm($q))) ?: [], 'strlen'), 0, 5) as $t) {
+        if ($fn) { $t = kv_sq($t); }
+        if ($t === '') { continue; }
+        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $t) . '%';
+        $or = [];
+        foreach ($cols as $c) { $or[] = ($fn ? "kvsq($c)" : $c) . " LIKE ? ESCAPE '\\'"; $a[] = $like; }
+        foreach ($extra as $sql => $n) { $or[] = $fn ? $sql : str_replace('kvsq(', '(', $sql); for ($i = 0; $i < $n; $i++) { $a[] = $like; } }
+        $w[] = '(' . implode(' OR ', $or) . ')';
+    }
+    return [implode(' AND ', $w), $a];
 }
 
 function kv_url(string $path = ''): string

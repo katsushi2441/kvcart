@@ -253,8 +253,10 @@ function kv_orders(array $f = [], int $page = 1, int $per = 30): array
     if (!empty($f['from']))  { $w[] = 'created_at>=?'; $a[] = $f['from'] . ' 00:00:00'; }
     if (!empty($f['to']))    { $w[] = 'created_at<=?'; $a[] = $f['to'] . ' 23:59:59'; }
     if (!empty($f['q'])) {
-        $w[] = '(code LIKE ? OR name LIKE ? OR company LIKE ? OR email LIKE ? OR tel LIKE ? OR admin_memo LIKE ?)';
-        for ($i = 0; $i < 6; $i++) { $a[] = '%' . $f['q'] . '%'; }
+        // 受注番号・お客様のほか、商品名・型番・送り状番号・住所でも探す（「220400」で注文が出なかった・2026-12-07）
+        [$sw, $sa] = kv_like_where((string)$f['q'], ['code', 'name', 'name_kana', 'company', 'email', 'tel', 'address', 'tracking', 'admin_memo'],
+            ["id IN (SELECT i.order_id FROM order_items i LEFT JOIN products p ON p.id=i.product_id WHERE kvsq(i.name) LIKE ? ESCAPE '\\' OR kvsq(p.model_number) LIKE ? ESCAPE '\\')" => 2]);
+        if ($sw !== '') { $w[] = $sw; array_push($a, ...$sa); }
     }
     if (in_array((string)($f['cancelled'] ?? ''), ['0', '1'], true)) { $w[] = 'cancelled=?'; $a[] = (int)$f['cancelled']; }
     $sql = 'FROM orders WHERE ' . implode(' AND ', $w);

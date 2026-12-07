@@ -72,7 +72,10 @@ function kv_admin_stocklog_filter(array $g): array
     if (!empty($g['from'])) { $w[] = 'at>=?'; $a[] = $g['from'] . ' 00:00:00'; }
     if (!empty($g['to'])) { $w[] = 'at<=?'; $a[] = $g['to'] . ' 23:59:59'; }
     if (!empty($g['pid'])) { $w[] = 'product_id=?'; $a[] = (int)$g['pid']; }
-    if (!empty($g['q'])) { $w[] = 'name LIKE ?'; $a[] = '%' . $g['q'] . '%'; }
+    if (!empty($g['q'])) {
+        [$sw, $sa] = kv_like_where((string)$g['q'], ['name'], ["product_id IN (SELECT id FROM products WHERE kvsq(model_number) LIKE ? ESCAPE '\\')" => 1]);
+        if ($sw !== '') { $w[] = $sw; array_push($a, ...$sa); }
+    }
     if (!empty($g['code'])) { $w[] = 'order_code LIKE ?'; $a[] = '%' . $g['code'] . '%'; }
     if (!empty($g['event'])) { $w[] = 'event=?'; $a[] = (string)$g['event']; }
     $w[] = "at>=?"; $a[] = date('Y-m-d', strtotime('-1 year'));   // おちゃのこネットと同じく過去1年分
@@ -91,7 +94,7 @@ function kv_admin_stocklog(): void
     $g = $_GET;
     echo '<form method="get" class="filters"><input type="hidden" name="a" value="stocklog">'
        . '<input type="date" class="in" name="from" value="' . kv_e($g['from'] ?? '') . '"> 〜 <input type="date" class="in" name="to" value="' . kv_e($g['to'] ?? '') . '">'
-       . '<input class="in" name="pid" value="' . kv_e($g['pid'] ?? '') . '" placeholder="商品番号" style="width:100px"><input class="in" name="q" value="' . kv_e($g['q'] ?? '') . '" placeholder="商品名">'
+       . '<input class="in" name="pid" value="' . kv_e($g['pid'] ?? '') . '" placeholder="商品番号" style="width:100px"><input class="in" name="q" value="' . kv_e($g['q'] ?? '') . '" placeholder="商品名・型番">'
        . '<input class="in" name="code" value="' . kv_e($g['code'] ?? '') . '" placeholder="受注番号" style="width:150px">'
        . kv_sel('event', array_combine($events, $events) ?: [], $g['event'] ?? '', 'イベント（すべて）')
        . '<button class="btn" type="submit">絞り込む</button><a class="btn gray" href="?a=slcsv&' . kv_e(http_build_query(array_diff_key($g, ['a' => 1]))) . '">CSVで落とす</a></form>';
@@ -166,15 +169,15 @@ function kv_admin_restock(): void
         header('Location: ?a=restock&sent=' . $n); exit;
     }
     $q = trim((string)($_GET['q'] ?? ''));
-    $w = 'r.notified_at IS NULL' . ($q !== '' ? ' AND (r.email LIKE ? OR p.name LIKE ?)' : '');
-    $args = $q !== '' ? ['%' . $q . '%', '%' . $q . '%'] : [];
+    [$sw, $args] = kv_like_where($q, ['r.email', 'p.name', 'p.model_number']);
+    $w = 'r.notified_at IS NULL' . ($sw !== '' ? ' AND ' . $sw : '');
     $sql = "SELECT p.id, p.name, p.stock, p.stock_unlimited, COUNT(r.id) n, MIN(r.created_at) first FROM restock_requests r JOIN products p ON p.id=r.product_id WHERE $w GROUP BY p.id ORDER BY first";
     $st = kv_db()->prepare($sql); $st->execute($args); $rows = $st->fetchAll();
     $ready = array_filter($rows, fn($r) => (int)$r['stock_unlimited'] === 1 || (int)$r['stock'] > 0);
     $wait = array_filter($rows, fn($r) => !((int)$r['stock_unlimited'] === 1 || (int)$r['stock'] > 0));
     kv_admin_page('再入荷お知らせ登録一覧', 'restock');
     if (isset($_GET['sent'])) { echo '<div class="note">再入荷お知らせを ' . (int)$_GET['sent'] . '通送りました。</div>'; }
-    echo '<form method="get" class="filters"><input type="hidden" name="a" value="restock"><input class="in" name="q" value="' . kv_e($q) . '" placeholder="商品名・メールアドレス"><button class="btn gray">探す</button></form>';
+    echo '<form method="get" class="filters"><input type="hidden" name="a" value="restock"><input class="in" name="q" value="' . kv_e($q) . '" placeholder="商品名・型番・メールアドレス"><button class="btn gray">探す</button></form>';
     $csrf = '<input type="hidden" name="csrf" value="' . kv_e(kv_csrf()) . '">';
     echo '<h2>入荷済み一覧（送れる商品）</h2><form method="post">' . $csrf . '<div class="scroll"><table class="t"><tr><th></th><th>商品</th><th>在庫</th><th>登録数</th><th>最初の登録</th></tr>';
     foreach ($ready as $r) { echo '<tr><td><input type="checkbox" name="pids[]" value="' . (int)$r['id'] . '" checked></td><td><a href="?a=product&id=' . (int)$r['id'] . '">' . kv_e(mb_strimwidth((string)$r['name'], 0, 60, '…')) . '</a></td><td>' . ((int)$r['stock_unlimited'] ? '管理しない' : (int)$r['stock']) . '</td><td>' . (int)$r['n'] . '件</td><td class="src">' . kv_e(substr((string)$r['first'], 0, 16)) . '</td></tr>'; }
@@ -182,7 +185,7 @@ function kv_admin_restock(): void
     echo '<h2>入荷待ち一覧</h2><div class="scroll"><table class="t"><tr><th>商品</th><th>在庫</th><th>登録数</th><th>最初の登録</th></tr>';
     foreach ($wait as $r) { echo '<tr><td><a href="?a=product&id=' . (int)$r['id'] . '">' . kv_e(mb_strimwidth((string)$r['name'], 0, 60, '…')) . '</a></td><td>0</td><td>' . (int)$r['n'] . '件</td><td class="src">' . kv_e(substr((string)$r['first'], 0, 16)) . '</td></tr>'; }
     echo '</table></div><h2>登録者</h2><div class="scroll"><table class="t"><tr><th>登録日時</th><th>メールアドレス</th><th>商品</th><th>お知らせ</th><th></th></tr>';
-    $st = kv_db()->prepare('SELECT r.*, p.name FROM restock_requests r LEFT JOIN products p ON p.id=r.product_id' . ($q !== '' ? ' WHERE r.email LIKE ? OR p.name LIKE ?' : '') . ' ORDER BY r.id DESC LIMIT 200');
+    $st = kv_db()->prepare('SELECT r.*, p.name FROM restock_requests r LEFT JOIN products p ON p.id=r.product_id' . ($sw !== '' ? ' WHERE ' . $sw : '') . ' ORDER BY r.id DESC LIMIT 200');
     $st->execute($args);
     foreach ($st->fetchAll() as $r) {
         echo '<tr><td class="src">' . kv_e(substr((string)$r['created_at'], 0, 16)) . '</td><td>' . kv_e($r['email']) . '</td><td>' . kv_e(mb_strimwidth((string)$r['name'], 0, 40, '…')) . '</td>'

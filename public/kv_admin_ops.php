@@ -87,7 +87,10 @@ function kv_admin_inquiries(): void
 function kv_admin_inq_filter(array $g): array
 {
     $w = ['1=1']; $a = [];
-    if (!empty($g['q'])) { $w[] = '(name LIKE ? OR email LIKE ? OR body LIKE ? OR tel LIKE ?)'; array_push($a, ...array_fill(0, 4, '%' . $g['q'] . '%')); }
+    if (!empty($g['q'])) {
+        [$sw, $sa] = kv_like_where((string)$g['q'], ['name', 'email', 'body', 'tel']);
+        if ($sw !== '') { $w[] = $sw; array_push($a, ...$sa); }
+    }
     if (!empty($g['status'])) { $w[] = 'status=?'; $a[] = (string)$g['status']; }
     else { $w[] = "status<>'spam'"; }   // スパム判定は「対応状況：スパム判定」を選んだときだけ出す（おちゃのこネットの非表示と同じ考え）
     if (!empty($g['from'])) { $w[] = 'created_at>=?'; $a[] = $g['from'] . ' 00:00:00'; }
@@ -205,9 +208,9 @@ function kv_admin_blacklist(): void
         }
     }
     $q = trim((string)($_GET['q'] ?? ''));
-    $st = $q === '' ? kv_db()->query('SELECT * FROM blacklist ORDER BY id DESC')
-                    : kv_db()->prepare('SELECT * FROM blacklist WHERE email LIKE ? OR name LIKE ? OR tel LIKE ? OR address LIKE ? OR ip LIKE ? OR memo LIKE ? ORDER BY id DESC');
-    if ($q !== '') { $st->execute(array_fill(0, 6, '%' . $q . '%')); }
+    [$sw, $sa] = kv_like_where($q, ['email', 'name', 'tel', 'address', 'ip', 'memo']);
+    $st = kv_db()->prepare('SELECT * FROM blacklist' . ($sw !== '' ? ' WHERE ' . $sw : '') . ' ORDER BY id DESC');
+    $st->execute($sa);
     kv_head('ブラックリスト設定', '', '/admin', ['noindex' => true]);
     echo '<div class="wrap">'; kv_admin_nav('blacklist');
     echo '<h1>ブラックリスト設定</h1>';

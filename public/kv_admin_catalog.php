@@ -162,11 +162,8 @@ function kv_admin_pfilter(array $g): array
     if ($q !== '') {
         // 数字だけの語は商品IDでも、商品名・型番・JAN でも探す（精和産業の 220400 のように型番が数字だけの商品がある）
         $idq = (ctype_digit($q) && strlen($q) <= 6) ? (int)$q : 0;
-        foreach (array_slice(array_filter(preg_split('/\s+/u', kv_norm($q)) ?: [], 'strlen'), 0, 5) as $t) {
-            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $t) . '%';
-            $w[] = '(' . ($idq ? 'id=' . $idq . ' OR ' : '') . "kvnorm(name) LIKE ? ESCAPE '\\' OR kvnorm(model_number) LIKE ? ESCAPE '\\' OR gtin LIKE ? ESCAPE '\\')";
-            array_push($a, $like, $like, $like);
-        }
+        [$sw, $sa] = kv_like_where($q, ['name', 'model_number', 'gtin'], $idq ? ['id=' . $idq => 0] : []);
+        if ($sw !== '') { $w[] = $sw; array_push($a, ...$sa); }
     }
     return [implode(' AND ', $w), $a];
 }
@@ -476,7 +473,7 @@ function kv_admin_price(): void
     kv_admin_page('価格の一括改定', 'price');
     echo '<p class="src">メーカーの値上げなどで、まとめて価格を変えます。「確認する」で変わる価格の一覧を出し、よければ「反映する」を押します。変更は商品の変更履歴に残ります。</p>'
        . '<form method="get" class="panel"><input type="hidden" name="a" value="price"><div class="filters">'
-       . '<input class="in" name="q" value="' . kv_e($scope['q'] ?? '') . '" placeholder="商品名・型番（空欄で全部）">'
+       . '<input class="in" name="q" value="' . kv_e($scope['q'] ?? '') . '" placeholder="商品名・型番・JAN・商品ID（空欄で全部）">'
        . kv_sel('maker_id', $makers, $scope['maker_id'] ?? '', 'メーカー（すべて）')
        . kv_sel('category_id', $cats, $scope['category_id'] ?? '', 'カテゴリ（すべて）')
        . kv_sel('st', ['live' => '販売中だけ', 'hidden' => '非表示だけ'], $scope['st'] ?? '', '状態（すべて）')
@@ -499,8 +496,18 @@ function kv_admin_price(): void
                . ($col === 'price' ? '<td class="src" style="text-align:right">' . ((int)$r['list_price'] > 0 ? number_format((int)$r['list_price']) : '') . '</td>' : '') . '</tr>';
         }
         echo '</table></div>' . (count($rows) > 500 ? '<p class="src">先頭500件だけ表示しています（反映は全件）。</p>' : '') . '</form>';
-    } elseif ($pct != 0.0) {
-        echo '<div class="alert">条件に合う商品がありません。</div>';
+    } elseif ($pct != 0.0 || array_filter($scope, 'strlen')) {
+        if (!$rows) { echo '<div class="alert">条件に合う商品がありません。</div>'; }
+        else {
+            // ％を入れる前でも、条件に合う商品を見せる（検索しても何も出ず、探せないように見えていた・2026-12-07）
+            echo '<p><b>' . count($rows) . '件</b>が条件に合います。変える％を入れて「確認する」を押すと、変更後の価格が出ます。1品だけ変えるときは、商品名を押して編集画面で直せます。</p>'
+               . '<div class="scroll"><table class="t"><tr><th>ID</th><th>商品名</th><th>型番</th><th>販売価格（税別）</th><th>定価（税別）</th></tr>';
+            foreach (array_slice($rows, 0, 500) as $r) {
+                echo '<tr><td>' . (int)$r['id'] . '</td><td><a href="?a=product&id=' . (int)$r['id'] . '">' . kv_e(mb_strimwidth((string)$r['name'], 0, 60, '…')) . '</a></td><td class="src">' . kv_e((string)$r['model_number'])
+                   . '</td><td style="text-align:right">' . number_format((int)$r['price']) . '</td><td class="src" style="text-align:right">' . ((int)$r['list_price'] > 0 ? number_format((int)$r['list_price']) : '') . '</td></tr>';
+            }
+            echo '</table></div>' . (count($rows) > 500 ? '<p class="src">先頭500件だけ表示しています。</p>' : '');
+        }
     }
     kv_admin_end();
 }
@@ -724,7 +731,8 @@ function kv_admin_customers(): void
     kv_order_schema();
     $q = trim((string)($_GET['q'] ?? ''));
     $w = "email<>''"; $a = [];
-    if ($q !== '') { $w .= ' AND (name LIKE ? OR company LIKE ? OR email LIKE ? OR tel LIKE ? OR address LIKE ?)'; $a = array_fill(0, 5, '%' . $q . '%'); }
+    [$sw, $sa] = kv_like_where($q, ['name', 'name_kana', 'company', 'email', 'tel', 'address']);
+    if ($sw !== '') { $w .= ' AND ' . $sw; $a = $sa; }
     $per = 50; $page = max(1, (int)($_GET['p'] ?? 1));
     $base = "FROM orders WHERE $w GROUP BY lower(email)";
     $st = kv_db()->prepare("SELECT COUNT(*) FROM (SELECT 1 $base)"); $st->execute($a); $total = (int)$st->fetchColumn();

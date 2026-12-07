@@ -597,7 +597,8 @@ function kv_admin_members(): void
     $db = kv_db();
     $q = trim((string)($_GET['q'] ?? ''));
     $w = '1=1'; $a = [];
-    if ($q !== '') { $w = '(name LIKE ? OR company LIKE ? OR email LIKE ? OR tel LIKE ? OR address1 LIKE ? OR name_kana LIKE ?)'; $a = array_fill(0, 6, '%' . $q . '%'); }
+    [$sw, $sa] = kv_like_where($q, ['name', 'name_kana', 'company', 'email', 'tel', 'address1']);
+    if ($sw !== '') { $w = $sw; $a = $sa; }
     $per = 50; $page = max(1, (int)($_GET['p'] ?? 1));
     $st = $db->prepare("SELECT COUNT(*) FROM members WHERE $w"); $st->execute($a); $total = (int)$st->fetchColumn();
     $st = $db->prepare("SELECT m.*, (SELECT COUNT(*) FROM orders o WHERE o.member_id=m.id AND o.cancelled=0) kv_n,"
