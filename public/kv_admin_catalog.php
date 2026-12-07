@@ -160,13 +160,12 @@ function kv_admin_pfilter(array $g): array
     if ($st === 'nostock') { $w[] = 'COALESCE(stock_unlimited,0)=0 AND COALESCE(stock,0)<=0'; }
     $q = trim((string)($g['q'] ?? ''));
     if ($q !== '') {
-        if (ctype_digit($q) && strlen($q) <= 6) { $w[] = 'id=?'; $a[] = (int)$q; }
-        else {
-            foreach (array_slice(array_filter(preg_split('/\s+/u', kv_norm($q)) ?: [], 'strlen'), 0, 5) as $t) {
-                $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $t) . '%';
-                $w[] = "(kvnorm(name) LIKE ? ESCAPE '\\' OR kvnorm(model_number) LIKE ? ESCAPE '\\' OR gtin LIKE ? ESCAPE '\\')";
-                array_push($a, $like, $like, $like);
-            }
+        // 数字だけの語は商品IDでも、商品名・型番・JAN でも探す（精和産業の 220400 のように型番が数字だけの商品がある）
+        $idq = (ctype_digit($q) && strlen($q) <= 6) ? (int)$q : 0;
+        foreach (array_slice(array_filter(preg_split('/\s+/u', kv_norm($q)) ?: [], 'strlen'), 0, 5) as $t) {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $t) . '%';
+            $w[] = '(' . ($idq ? 'id=' . $idq . ' OR ' : '') . "kvnorm(name) LIKE ? ESCAPE '\\' OR kvnorm(model_number) LIKE ? ESCAPE '\\' OR gtin LIKE ? ESCAPE '\\')";
+            array_push($a, $like, $like, $like);
         }
     }
     return [implode(' AND ', $w), $a];
@@ -187,6 +186,8 @@ function kv_admin_products(): void
     $st = kv_db()->prepare("SELECT COUNT(*) FROM products WHERE $where"); $st->execute($args);
     $total = (int)$st->fetchColumn();
     $order = ['new' => 'id DESC', 'upd' => 'updated_at DESC', 'price' => 'price DESC', 'pricea' => 'price ASC', 'name' => 'name'][$_GET['sort'] ?? 'upd'] ?? 'updated_at DESC';
+    $qn = trim((string)($_GET['q'] ?? ''));
+    if (ctype_digit($qn) && strlen($qn) <= 6) { $order = '(id=' . (int)$qn . ') DESC, ' . $order; }   // 商品IDがぴったり合う商品を先頭に
     $st = kv_db()->prepare("SELECT id,name,model_number,price,list_price,price_unspecified,stock,stock_unlimited,hidden,image_url,maker_id,updated_at"
                            . " FROM products WHERE $where ORDER BY $order LIMIT $per OFFSET " . (($page - 1) * $per));
     $st->execute($args);
