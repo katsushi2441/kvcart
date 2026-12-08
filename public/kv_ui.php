@@ -331,6 +331,8 @@ function kv_header(): void
        . '<input type="text" name="q" value="' . $q . '" placeholder="商品名・型番・JANで検索" aria-label="商品検索">'
        . '<button class="btn" type="submit">検索</button></form>'
        . '<a class="btn ghost" href="' . kv_url('help') . '">ご利用案内</a>'
+       // お問い合わせ（見積の依頼もここから）をヘッダーに常に出す（2026-12-08 ユーザー指示）
+       . '<a class="btn ghost" href="' . kv_url('contact') . '">お問い合わせ</a>'
        . (function_exists('kv_member_current') && kv_member_current()
           ? '<a class="btn ghost" href="' . kv_url('member') . '">マイページ</a>'
           : (!empty($GLOBALS['kv_hide_login']) ? '' : '<a class="btn ghost" href="' . kv_url('member/login') . '">ログイン</a>'))
