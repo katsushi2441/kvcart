@@ -97,7 +97,7 @@ header.site .inner{max-width:1080px;margin:0 auto;padding:12px 16px;display:flex
 .logo img{height:36px;width:auto;max-width:100%;object-fit:contain;display:block}
 header.site .mascot{height:48px;width:auto;object-fit:contain;flex:0 0 auto}
 header.site .inner{gap:10px}header.site .inner>.btn.ghost{padding:8px 8px;font-size:14px}header.site .search{flex-basis:220px}
-@media (max-width:960px){header.site .inner{gap:8px 10px;padding:10px 16px}.logo{order:1}.logo img{height:30px}header.site .brand{order:2;flex:1 1 0;min-width:0;font-size:17px;white-space:normal}header.site .brand small{font-size:10px}header.site .mascot{order:3;height:40px}header.site .search{order:4;flex:1 1 calc(100% - 110px)}header.site .inner>.btn.ghost{order:5;flex:0 0 auto}}
+@media (max-width:960px){header.site .inner{gap:8px 10px;padding:10px 16px}.logo{order:1}.logo img{height:30px}header.site .brand{order:2;flex:1 1 0;min-width:0;font-size:17px;white-space:normal}header.site .brand small{font-size:10px}header.site .mascot{order:3;height:40px}header.site .search{order:4;flex:1 1 100%}header.site .inner>.btn.ghost{order:5;flex:0 0 auto}}
 .eta{margin:10px 0;padding:9px 12px;background:#eef8f6;border:1px solid #bfe3dd;border-radius:10px;font-size:14px;line-height:1.7;color:#12202f}.eta>b:first-child{display:inline-block;margin-right:8px;padding:1px 9px;border-radius:99px;background:#0a9a8f;color:#fff;font-size:12px}
 .brand{font-weight:900;font-size:19px;color:#12202f;text-decoration:none;white-space:nowrap}
 .brand small{display:block;font-weight:500;font-size:11px;color:#6b7a86}
