@@ -49,7 +49,8 @@ $origPath = $path;   // /phone/… の転送の判定に使う（下で /phone �
 // 検索結果に残っているスマホ用の /phone/… と、/product-group/<ID>/0/photo?page=2 のような並べ替え付きの形。
 // 並べ替え付きの形はそのまま表示し、canonical は各ページが /product/<ID> などの正規の形で出す（/phone/… は下で 301）。
 if (preg_match('#^/phone(/.*)?$#', $path, $m)) { $path = $m[1] ?? '/'; if ($path === '') { $path = '/'; } }
-if (preg_match('#^/(product-group|product-list)/(\d+)/.+$#', $path, $m)) { $path = '/' . $m[1] . '/' . $m[2]; }
+// /product-group/<メーカーID>/list/<分類ID> は「メーカー×分類」のページ（2026-12-08）なので丸めない
+if (preg_match('#^/(product-group|product-list)/(\d+)/(?!list/\d+$).+$#', $path, $m)) { $path = '/' . $m[1] . '/' . $m[2]; }
 // /category は分類の一覧（2026-11-30 までメーカー一覧へ回していた。ユーザー「分類の一覧は？」）
 $page = max(1, (int)($_GET['p'] ?? ($_GET['page'] ?? 1)));
 // 旧スマホ用の /phone/… は、正規の住所へ 301 で転送する（2026-11-30 ユーザー指示「301で」）。
@@ -75,6 +76,8 @@ function kv_route(string $path, int $page): void
     if (preg_match('#^/product/(\d+)$#', $path, $m)) { kv_page_product((int)$m[1]); return; }
     // ---- グループ（メーカー） ----
     if (preg_match('#^/product-group/(\d+)$#', $path, $m)) { kv_page_group((int)$m[1], $page); return; }
+    // ---- メーカー×分類（「メーカー名＋品名」で探す人の入口・2026-12-08） ----
+    if (preg_match('#^/product-group/(\d+)/list/(\d+)$#', $path, $m)) { kv_page_group_category((int)$m[1], (int)$m[2], $page); return; }
     // ---- カテゴリ ----
     if (preg_match('#^/product-list/(\d+)$#', $path, $m)) { kv_page_category((int)$m[1], $page); return; }
     // ---- 固定ページ ----
@@ -567,7 +570,8 @@ function kv_page_group(int $id, int $page): void
         if ($fx['cats']) {
             echo '<h2>' . kv_e($name) . 'の取扱分類</h2><div class="makers">';
             foreach ($fx['cats'] as $c) {
-                echo '<a href="' . kv_url('product-list/' . (int)$c['id']) . '">' . kv_e($c['name'])
+                // このメーカーの商品だけの一覧があればそちらへ（無ければ分類の全メーカーの一覧）
+                echo '<a href="' . kv_url(kv_mc_n($id, (int)$c['id']) ? 'product-group/' . $id . '/list/' . (int)$c['id'] : 'product-list/' . (int)$c['id']) . '">' . kv_e($c['name'])
                    . ' <span class="src">' . number_format((int)$c['n']) . '</span></a>';
             }
             echo '</div>';
@@ -585,6 +589,121 @@ function kv_page_group(int $id, int $page): void
     kv_pager($r, kv_url('product-group/' . $id));
     if ($page === 1) {
         echo '<h2>' . kv_e($name) . 'についてよくある質問</h2><div class="faq">';
+        foreach ($faq as $x) { echo '<h3>' . kv_e($x[0]) . '</h3><p>' . kv_e($x[1]) . '</p>'; }
+        echo '</div>';
+    }
+    echo '</div>';
+    kv_footer();
+}
+
+/**
+ * 「メーカー×分類」のページを出す組なら、その点数。出さない組は 0（2026-12-08）。
+ * 出すのは、分類が2つ以上あるメーカーの、5点以上ある分類。分類が1つのメーカーはメーカーのページと同じ中身になり、
+ * 数点の組は中身が薄いので出さない。kv_sitemap の条件と同じにする。
+ */
+function kv_mc_n(int $maker, int $cat): int
+{
+    static $memo = [];
+    if (!isset($memo[$maker])) {
+        $st = kv_db()->prepare('SELECT category_id, COUNT(*) AS n FROM products WHERE maker_id=? AND hidden=0 AND category_id IS NOT NULL GROUP BY category_id');
+        $st->execute([$maker]);
+        $memo[$maker] = [];
+        foreach ($st->fetchAll() as $x) { $memo[$maker][(int)$x['category_id']] = (int)$x['n']; }
+    }
+    $n = $memo[$maker][$cat] ?? 0;
+    return (count($memo[$maker]) >= 2 && $n >= 5) ? $n : 0;
+}
+
+/**
+ * メーカー×分類のページ（/product-group/<メーカーID>/list/<分類ID>・2026-12-08）。
+ * 「ヤマダ ポンプ」「デンヨー 発電機」のようにメーカー名＋品名で探す人の入口。メーカーの全商品のページでは
+ * 品名が題名に入り切らず、検索で20位前後に止まっていた（11/8〜12/5: 表示806・クリック6）。
+ */
+function kv_page_group_category(int $id, int $cid, int $page): void
+{
+    $mk = kv_maker($id);
+    $cat = kv_category($cid);
+    // 出さない組（メーカーが無い・分類が無い・点数が少ない・分類が1つだけ）は、メーカーのページをそのまま出す（canonical はメーカーのページ）
+    if (!$mk || !$cat || !kv_mc_n($id, $cid)) { kv_page_group($id, $page); return; }
+    $r = kv_products(['maker_id' => $id, 'category_id' => $cid], $page, 24);
+    $name = (string)$mk['name'];
+    $cname = (string)$cat['name'];
+    $shop = kv_shop('name');
+    $pr = kv_db()->prepare('SELECT MIN(NULLIF(price,0)) AS lo, MAX(price) AS hi, SUM(price IS NULL OR price=0) AS ask FROM products WHERE maker_id=? AND category_id=? AND hidden=0');
+    $pr->execute([$id, $cid]);
+    $p = $pr->fetch() ?: [];
+    $allAsk = (int)($p['ask'] ?? 0) === (int)$r['total'];
+    $priceText = (!$allAsk && $p['lo']) ? '税込' . number_format((int)floor((int)$p['lo'] * 1.10)) . '円〜' . number_format((int)floor((int)$p['hi'] * 1.10)) . '円' : '';
+    $alias = kv_maker_alias($name);
+    $base = 'product-group/' . $id . '/list/' . $cid;
+    // 型番の例（1ページ目の先頭から。説明文で型番の検索にも当たるようにする）
+    $models = [];
+    foreach ($r['items'] as $q) {
+        $mdl = kv_model_display($q['model_number'], $q['name']);
+        if ($mdl !== '' && !in_array($mdl, $models, true)) { $models[] = $mdl; }
+        if (count($models) >= 5) { break; }
+    }
+    $lead = $shop . 'では、' . $name . ($alias !== '' ? '（' . $alias . '）' : '') . 'の' . $cname . 'を' . number_format($r['total']) . '点取り扱っています。'
+          . ($allAsk ? '価格と納期は、数量と送り先をお知らせいただければご案内します。' : ($priceText !== '' ? '価格は' . $priceText . 'です。' : ''))
+          . 'メーカー・仕入先からの直送で、送料は原則無料です。';
+    $title = $name . ' ' . $cname . ' ' . number_format($r['total']) . '点の通販' . ($page > 1 ? '・' . $page . 'ページ目' : '');
+    $desc = mb_substr($lead . ($models ? '型番の例: ' . implode('、', $models) . '。' : ''), 0, 160);
+    $path = '/' . $base . ($page > 1 ? '?p=' . $page : '');
+    $faq = [
+        [$name . 'の' . $cname . 'はどこで買えますか？', $shop . '（' . kv_origin() . '）で' . $name . 'の' . $cname . 'を' . number_format($r['total']) . '点取り扱っています。'
+            . ($allAsk ? '価格・納期は商品ページの「価格・納期を問い合わせる」からお問い合わせください。' : '商品ページからご注文いただけます。')],
+        ['送料はかかりますか？', kv_shop('ship_note')],
+        ['納期はどのくらいですか？', 'ご注文・お問い合わせのあと、メーカー・仕入先に在庫と納期を確認してメールでご連絡します。'],
+        ['掲載されていない' . $name . 'の' . $cname . 'も買えますか？', '掲載していない型番も、お問い合わせいただければお見積もりします。'],
+    ];
+    $o = kv_origin();
+    $jsonld = ['@context' => 'https://schema.org', '@graph' => [
+        ['@type' => 'CollectionPage', 'name' => $name . 'の' . $cname, 'url' => $o . $path, 'description' => $desc,
+         'about' => ['@type' => 'Brand', 'name' => $name],
+         'isPartOf' => ['@type' => 'WebSite', 'name' => $shop, 'url' => $o . '/']],
+        ['@type' => 'BreadcrumbList', 'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'トップ', 'item' => $o . '/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'メーカー一覧', 'item' => $o . '/makers'],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $name, 'item' => $o . '/product-group/' . $id],
+            ['@type' => 'ListItem', 'position' => 4, 'name' => $cname, 'item' => $o . '/' . $base]]],
+        ['@type' => 'ItemList', 'numberOfItems' => (int)$r['total'], 'itemListElement' => array_values(array_map(
+            fn($q, $k) => ['@type' => 'ListItem', 'position' => ($page - 1) * 24 + $k + 1, 'url' => $o . '/product/' . (int)$q['id'], 'name' => (string)$q['name']],
+            $r['items'], array_keys($r['items'])))],
+        ['@type' => 'FAQPage', 'mainEntity' => array_merge(array_map(fn($x) => ['@type' => 'Question', 'name' => $x[0],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $x[1]]], $faq), kv_common_faq_ld())],
+    ]];
+    kv_head($title, $desc, $path, ['jsonld' => $jsonld]);
+    echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › '
+       . '<a href="' . kv_url('makers') . '">メーカー</a> › <a href="' . kv_url('product-group/' . $id) . '">' . kv_e($name) . '</a> › ' . kv_e($cname) . '</nav>'
+       . '<h1>' . kv_e($name) . 'の' . kv_e($cname) . '</h1>';
+    if ($page === 1) { echo '<p class="lead">' . kv_e($lead) . '</p>'; }
+    echo '<p class="src">' . number_format($r['total']) . '点' . ($page > 1 ? '（' . $page . 'ページ目）' : '') . '</p><div class="grid">';
+    foreach ($r['items'] as $q) { kv_card($q); }
+    echo '</div>';
+    kv_pager($r, kv_url($base));
+    if ($page === 1) {
+        // このメーカーのほかの分類・この分類のほかのメーカー（どちらも、あれば「メーカー×分類」のページへ）
+        $fx = kv_maker_facts($id);
+        $others = array_values(array_filter($fx['cats'], fn($c) => (int)$c['id'] !== $cid));
+        if ($others) {
+            echo '<h2>' . kv_e($name) . 'のほかの分類</h2><div class="makers">';
+            foreach ($others as $c) {
+                echo '<a href="' . kv_url(kv_mc_n($id, (int)$c['id']) ? 'product-group/' . $id . '/list/' . (int)$c['id'] : 'product-list/' . (int)$c['id']) . '">' . kv_e($c['name'])
+                   . ' <span class="src">' . number_format((int)$c['n']) . '</span></a>';
+            }
+            echo '<a href="' . kv_url('product-group/' . $id) . '">' . kv_e($name) . 'の全商品 <span class="src">' . number_format((int)$fx['n']) . '</span></a></div>';
+        }
+        $cf = kv_category_facts($cid);
+        $om = array_values(array_filter($cf['makers'], fn($m) => (int)$m['id'] !== $id));
+        if ($om) {
+            echo '<h2>' . kv_e($cname) . 'のほかのメーカー</h2><div class="makers">';
+            foreach ($om as $m) {
+                echo '<a href="' . kv_url('product-group/' . (int)$m['id'] . (kv_mc_n((int)$m['id'], $cid) ? '/list/' . $cid : '')) . '">' . kv_e($m['name'])
+                   . ' <span class="src">' . number_format((int)$m['n']) . '</span></a>';
+            }
+            echo '<a href="' . kv_url('product-list/' . $cid) . '">' . kv_e($cname) . 'の全商品 <span class="src">' . number_format((int)$cf['n']) . '</span></a></div>';
+        }
+        echo '<h2>' . kv_e($name) . 'の' . kv_e($cname) . 'についてよくある質問</h2><div class="faq">';
         foreach ($faq as $x) { echo '<h3>' . kv_e($x[0]) . '</h3><p>' . kv_e($x[1]) . '</p>'; }
         echo '</div>';
     }
@@ -684,7 +803,8 @@ function kv_page_category(int $id, int $page): void
         if ($fx['makers']) {
             echo '<h2>' . kv_e($name) . 'のメーカー</h2><div class="makers">';
             foreach ($fx['makers'] as $m) {
-                echo '<a href="' . kv_url('product-group/' . (int)$m['id']) . '">' . kv_e($m['name'])
+                // この分類だけに絞ったメーカーの一覧があればそちらへ（無ければメーカーの全商品）
+                echo '<a href="' . kv_url('product-group/' . (int)$m['id'] . (kv_mc_n((int)$m['id'], $id) ? '/list/' . $id : '')) . '">' . kv_e($m['name'])
                    . ' <span class="src">' . number_format((int)$m['n']) . '</span></a>';
             }
             echo '</div>';
@@ -964,6 +1084,8 @@ function kv_page_product(int $id): void
     $rows = [['メーカー', $mk ? '<a href="' . kv_url('product-group/' . (int)$mk['id']) . '">' . kv_e($mk['name']) . '</a>' : ''],
              ['型番', kv_e($m0)], ['JANコード', kv_e(kv_jan($p))],
              ['分類', $cat ? '<a href="' . kv_url('product-list/' . (int)$cat['id']) . '">' . kv_e($cat['name']) . '</a>' : ''],
+             ['同じメーカーの' . ($cat ? kv_e((string)$cat['name']) : ''), ($mk && $cat && ($mcn = kv_mc_n((int)$mk['id'], (int)$cat['id'])))
+                 ? '<a href="' . kv_url('product-group/' . (int)$mk['id'] . '/list/' . (int)$cat['id']) . '">' . kv_e($mk['name'] . 'の' . $cat['name']) . '（' . number_format($mcn) . '点）</a>' : ''],
              ['価格', $incl !== null ? '税込' . number_format($incl) . '円（本体' . number_format((int)$p['price']) . '円）' : '価格・納期はお問い合わせください'],
              ['メーカー希望小売価格', $p['list_price'] && $incl !== null && (int)$p['list_price'] > (int)$p['price'] ? number_format((int)$p['list_price']) . '円' : ''],
              ['送料', kv_e(kv_shop('ship_note'))],
@@ -1170,6 +1292,16 @@ function kv_sitemap(): void
     foreach ($db->query("SELECT maker_id, MAX(updated_at) m FROM products WHERE hidden=0 AND maker_id IS NOT NULL GROUP BY maker_id") as $r) {
         // ページの作り（題名・説明文）を変えた日より前にしない（kv_page_group を直したらここも直す・2026-11-30 題名を「…N点の通販」に）
         $u[] = ['/product-group/' . (int)$r['maker_id'], max((string)$r['m'], '2026-11-30')];
+    }
+    // メーカー×分類（kv_mc_n と同じ条件: 分類が2つ以上あるメーカーの、5点以上ある分類・2026-12-08）
+    $mcRows = $db->query("SELECT maker_id, category_id, COUNT(*) n, MAX(updated_at) m FROM products
+                           WHERE hidden=0 AND maker_id IS NOT NULL AND category_id IS NOT NULL GROUP BY maker_id, category_id")->fetchAll();
+    $mcCats = [];
+    foreach ($mcRows as $r) { $mcCats[(int)$r['maker_id']] = ($mcCats[(int)$r['maker_id']] ?? 0) + 1; }
+    foreach ($mcRows as $r) {
+        if ((int)$r['n'] >= 5 && $mcCats[(int)$r['maker_id']] >= 2) {
+            $u[] = ['/product-group/' . (int)$r['maker_id'] . '/list/' . (int)$r['category_id'], max((string)$r['m'], '2026-12-08')];
+        }
     }
     $cseoMap = is_file(KV_DATA . '/category_seo.json') ? (json_decode((string)file_get_contents(KV_DATA . '/category_seo.json'), true) ?: []) : [];
     foreach ($db->query("SELECT category_id, MAX(updated_at) m FROM products WHERE hidden=0 AND category_id IS NOT NULL GROUP BY category_id") as $r) {
