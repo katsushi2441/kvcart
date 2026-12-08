@@ -893,7 +893,9 @@ function kv_page_contact(): void
                 . ((($mdl = kv_model_display($p['model_number'], $p['name'])) !== '') ? '型番: ' . $mdl . "\n" : '')
                 . '商品ページ: ' . kv_site_url('product/' . $pid) . "\n\n"
                 // 価格を出していない商品は、価格・納期の見積もりに要ることを先に聞く（2026-11-17）
-                . (kv_price_incl($p) === null ? "【価格・納期のお見積もり】\nご希望の数量: \n送り先（都道府県・市区町村）: \n\n" : '');
+                . (kv_price_incl($p) === null ? "【価格・納期のお見積もり】\nご希望の数量: \n送り先（都道府県・市区町村）: \n\n" : '')
+                // 商品ページの「見積書を依頼する」から（2026-12-08）。書いてほしいことを先に並べる
+                . ((kv_price_incl($p) !== null && !empty($_GET['quote'])) ? "【見積書のご依頼】\n見積書の宛名（会社名。個人の方はお名前）: \nご希望の数量: \n送り先（都道府県・市区町村）: \nお支払い方法（銀行振込／クレジットカード）: \nご希望の納期: \n\n" : '');
         }
     }
 
@@ -925,7 +927,7 @@ function kv_page_contact(): void
             if ($bl !== '') { $body = "【ブラックリストに一致】" . $bl . "\n" . $body; }
             if ($iid) { $body .= "\n------------------------------------\n管理画面で返信: " . kv_site_url('admin.php?a=inquiry&id=' . $iid) . "\n"; }
             if ($spam !== '') { $body = "★スパムと自動判定しました（" . $spam . "）。送信者には受付完了を表示しています。本物なら管理画面で対応状況を戻してください。\n" . $body; }
-            $sent = kv_mail($to, mb_encode_mimeheader('[' . kv_shop('name') . '] ' . ($spam !== '' ? '【スパム判定】' : '') . '【お問い合わせ】' . $in['name'] . ' 様'), $body, $h);
+            $sent = kv_mail($to, mb_encode_mimeheader('[' . kv_shop('name') . '] ' . ($spam !== '' ? '【スパム判定】' : '') . (strpos($in['body'], '【見積書のご依頼】') !== false ? '【見積書の依頼】' : '【お問い合わせ】') . $in['name'] . ' 様'), $body, $h);
             if (!$sent && $iid) { $sent = true; }   // メールが送れなくても受付は保存できている
             if (!$sent) {
                 $err = '送信できませんでした。お手数ですが ' . $to . ' 宛にメールでご連絡ください。';
@@ -935,7 +937,7 @@ function kv_page_contact(): void
 
     kv_head('お問い合わせ', '在庫・納期・お見積り・掲載外商品のお取り寄せはこちらから。', '/contact');
     echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › '
-       . 'お問い合わせ</nav><h1>お問い合わせ</h1>';
+       . 'お問い合わせ</nav><h1>' . (!empty($_GET['quote']) ? '見積書のご依頼' : 'お問い合わせ') . '</h1>';
 
     if ($sent) {
         echo '<div class="panel"><p>お問い合わせを受け付けました。ありがとうございます。</p>'

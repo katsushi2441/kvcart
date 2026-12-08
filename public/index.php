@@ -1027,6 +1027,10 @@ function kv_page_product(int $id): void
                  . '<input type="email" name="email" required placeholder="メールアドレス" style="padding:8px;border:2px solid #cfdae4;border-radius:8px;max-width:280px;width:100%"> '
                  . '<button class="btn" type="submit">登録する</button></form>';
         }
+        // 在庫切れの品も、在庫と納期の問い合わせは受ける（2026-12-08。検索から人が来ている上位に在庫切れの品が7つあり、受け皿が無かった）
+        if (kv_is_xdirect()) {
+            echo '<p><a class="btn ghost" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '&amp;quote=1" rel="nofollow">在庫・納期を問い合わせる</a></p>';
+        }
     } elseif ($incl !== null && kv_inquiry_only($p)) {
         // 問い合わせ扱い。価格は出し、カートの代わりにお問い合わせ（2026-11-16）。
         // 販売終了の品だけでなく、価格・納期を問い合わせで受ける品（大阪ジャッキ・ヤマダ等・11/18 指示A）にも付くので、
@@ -1072,6 +1076,13 @@ function kv_page_product(int $id): void
            . '<label class="src">数量 <input type="number" name="qty" value="1" min="1" max="99" '
            . 'style="width:70px;padding:7px;border:2px solid #cfdae4;border-radius:8px"></label> '
            . '<button class="btn" type="submit">カートに入れる</button></form>';
+        // 見積書を依頼する（2026-12-08 ユーザー指示「見積書の自動生成でなく依頼ボタン。納期が分からないので」）。
+        // 人が来ている商品の多くは10万円以上で、会社で見積を取ってから買う品。カートに入れずに帰る人の受け皿にする
+        if (!$preview && kv_is_xdirect()) {
+            echo '<p style="margin:12px 0 0"><a class="btn ghost" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '&amp;quote=1" rel="nofollow">見積書を依頼する</a></p>'
+               . '<p class="src" style="margin:6px 0 0">数量と送り先を書いて送るだけです。在庫と納期をメーカーに確かめて、税込の金額と納期の見込みを入れた見積書をメールでお送りします。'
+               . ((int)$p['price'] >= 100000 ? '税別10万円以上で銀行振込のご注文は、特別値引きをした見積書をご提案します。' : '') . '</p>';
+        }
     } else {
         echo '<p><a class="btn" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '">価格・納期を問い合わせる</a></p>';
     }
