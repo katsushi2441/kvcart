@@ -949,7 +949,7 @@ function kv_page_product(int $id): void
     }
     // 送料の注意書きは、価格のある X-Direct の商品では「基本情報」と「よくある質問」に任せる（同じ文が1ページに3回出ていた・2026-12-01）
     if (!(kv_is_xdirect() && $incl !== null)) { echo '<p class="src" style="margin-top:12px">' . kv_e(kv_shop('ship_note')) . '</p>'; }
-    echo kv_heavy_note();
+    echo kv_heavy_note([$p]);
     echo '</div></div></div>';
     // 基本情報（AI・検索エンジンが拾いやすい表。事実だけ）
     $rows = [['メーカー', $mk ? '<a href="' . kv_url('product-group/' . (int)$mk['id']) . '">' . kv_e($mk['name']) . '</a>' : ''],
@@ -959,7 +959,7 @@ function kv_page_product(int $id): void
              ['メーカー希望小売価格', $p['list_price'] && $incl !== null && (int)$p['list_price'] > (int)$p['price'] ? number_format((int)$p['list_price']) . '円' : ''],
              ['送料', kv_e(kv_shop('ship_note'))],
              ['お届け', kv_is_xdirect() ? 'メーカー・仕入先から直送（在庫・納期を確認してからご連絡します）' : ''],
-             ['重量物', kv_is_xdirect() ? '車上渡し（荷降ろし機が必要）。' . kv_e(kv_heavy_text()) : '']];
+             ['重量物', kv_is_xdirect() && kv_is_heavy($p) ? '車上渡し（荷降ろし機が必要）。' . kv_e(kv_heavy_text()) : '']];
     echo '<h2>基本情報</h2><div class="scroll"><table class="t spec">';
     foreach ($rows as [$k, $v]) { if ($v !== '') { echo '<tr><th>' . $k . '</th><td>' . $v . '</td></tr>'; } }
     echo '</table></div>';

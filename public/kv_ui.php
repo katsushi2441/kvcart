@@ -400,9 +400,37 @@ function kv_heavy_text(): string
          . 'お受け取りの場所で、フォークリフトなどの荷降ろし機（荷揚げ機）をご用意ください。';
 }
 
-function kv_heavy_note(): string
+/** 商品説明に書いてある重さ（kg）。書いていなければ null。いくつかあれば一番重い値（梱包・総質量を拾うため）。 */
+function kv_product_weight(array $p): ?float
+{
+    $d = mb_convert_kana(strip_tags((string)($p['description'] ?? '')), 'a');
+    if (!preg_match_all('/(?:質量|重量|重さ|自重)[^。\n]{0,40}?([0-9][0-9,]*(?:\.[0-9]+)?)\s*(kg|ｋｇ|㎏|t(?![a-z])|g(?![a-z]))/iu', $d, $m, PREG_SET_ORDER)) { return null; }
+    $w = 0.0;
+    foreach ($m as $x) {
+        $v = (float)str_replace(',', '', $x[1]);
+        $u = strtolower($x[2]);
+        $w = max($w, $u === 'g' ? $v / 1000 : ($u === 't' ? $v * 1000 : $v));
+    }
+    return $w;
+}
+
+/**
+ * 車上渡しの注意を出す商品か（2026-12-08 ユーザー指示「車上渡しの注意も重い商品だけにして」。全商品に出ていて、洗浄ガンや水平器のページにも出ていた）。
+ * 説明に重さがあれば 30kg 以上（送料の決まり「約30kgを超える重量物」と同じ線）。重さが書いていない商品は、税抜10万円以上か、品名が重い機械なら出す。
+ */
+function kv_is_heavy(array $p): bool
+{
+    $w = kv_product_weight($p);
+    if ($w !== null) { return $w >= 30; }
+    if ((int)($p['price'] ?? 0) >= 100000) { return true; }
+    return (bool)preg_match('/発電機|溶接機|コンプレッサ|圧縮機|洗浄機|清掃機|ポリッシャー|スイーパー|バッテリー|蓄電池|トランス|変圧器|リフター|リフト|台車|運搬車|ボール盤|旋盤|切断機|チェーンブロック|ウインチ|ジャッキ|タンク|オーブン|冷蔵|冷凍|スライサー|ミキサー|焼却|プラ池|キャビネット|作業台|定盤|金庫|ボンベ|エンジン/u', (string)($p['name'] ?? ''));
+}
+
+/** 車上渡しの注意。$products（商品の行の並び）を渡すと、その中に重い商品があるときだけ出す。 */
+function kv_heavy_note(?array $products = null): string
 {
     if (!kv_is_xdirect()) { return ''; }
+    if ($products !== null && !array_filter($products, 'kv_is_heavy')) { return ''; }
     return '<div class="heavy"><b>重量物は「車上渡し」です（荷降ろし機が必要）</b><p>' . kv_e(kv_heavy_text()) . '</p></div>';
 }
 

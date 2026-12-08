@@ -258,7 +258,7 @@ function kv_page_cart(): void
        . '<tr><th>消費税</th><td>' . number_format($r['tax']) . '円</td></tr>'
        . '<tr><th>税込合計</th><td><b style="font-size:18px">' . number_format($r['total']) . '円</b></td></tr></table>'
        . '<p class="src">' . kv_e(kv_shop('ship_note')) . '</p>'
-       . kv_heavy_note()
+       . kv_heavy_note(array_column($r['lines'], 'product'))
        . kv_member_campaign_note($r)
        . '<p style="text-align:right"><a class="btn" href="' . kv_url('cart/customer') . '">レジに進む</a></p>'
        . '</div></div>';
@@ -562,7 +562,7 @@ function kv_page_confirm(): void
        . ($md['discount'] > 0 ? '<tr><th colspan="3" style="color:#0a7d74">会員様限定 銀行振込2%引き（税別）</th><td style="color:#0a7d74"><b>-' . number_format($md['discount']) . '円</b></td></tr>' : '')
        . '<tr><th colspan="3">消費税</th><td>' . number_format($md['tax']) . '円</td></tr>'
        . '<tr><th colspan="3">税込合計</th><td><b>' . number_format($md['total']) . '円</b></td></tr>'
-       . '</table></div>' . kv_heavy_note();
+       . '</table></div>' . kv_heavy_note(array_column($r['lines'], 'product'));
     $ltl = kv_cart_leadtime_lines($r);
     $isCard = ($c['payment'] ?? 'bank') === 'stripe';
     // 納期とお支払いの確定（全商品）。直送なのでメーカーの欠品で遅れることがある
