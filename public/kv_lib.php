@@ -305,6 +305,24 @@ function kv_product_order_record(int $id): array
     return ['y1' => $y1, 'last' => $last, 'y5' => max((int)($h5[(string)$id] ?? 0), $y1)];
 }
 
+/**
+ * 最近60日に発送した注文の、ご注文から発送までの日数の実績（2026-12-08 ユーザー指示「納期の目安を商品ページに出す」）。
+ * 受注の記録から毎回数えるので事実どおり。['n' => 発送した件数, 'in5' => うち5日以内]
+ */
+function kv_ship_record(): array
+{
+    static $r = null;
+    if ($r !== null) { return $r; }
+    $r = ['n' => 0, 'in5' => 0];
+    try {
+        $st = kv_db()->prepare("SELECT COUNT(*) n, SUM(CASE WHEN julianday(shipped_at) - julianday(created_at) <= 5 THEN 1 ELSE 0 END) in5 FROM orders"
+                               . " WHERE cancelled=0 AND f_shipped=1 AND shipped_at IS NOT NULL AND shipped_at<>'' AND created_at>=?");
+        $st->execute([date('Y-m-d', strtotime('-60 days'))]);
+        if ($x = $st->fetch()) { $r = ['n' => (int)$x['n'], 'in5' => (int)$x['in5']]; }
+    } catch (Throwable $e) { /* 注文の表がまだ無い */ }
+    return $r;
+}
+
 /** 品名・型番から、部品の品名に「◯◯用」と出てくる型番の候補を取る（英字＋数字の組。例 HD60・ACG2T・JC-1516GOX）。 */
 function kv_model_tokens(array $p): array
 {

@@ -878,6 +878,12 @@ function kv_page_product(int $id): void
     if (($sl = kv_stock_label($p)) !== '') {
         echo '<p class="src"' . (kv_stock_state($p) === 'low' ? ' style="color:#b45309;font-weight:700"' : '') . '>' . kv_e($sl) . '</p>';
     }
+    // お届けの目安（2026-12-08 ユーザー指示）。ご利用案内・特商法表示の「在庫品は決済確定日より3営業日以内に出荷手配」と同じ内容＋発送の実績
+    if ($incl !== null && kv_is_xdirect() && !kv_inquiry_only($p) && kv_stock_orderable($p)) {
+        $sr = kv_ship_record();
+        echo '<p class="eta"><b>お届けの目安</b>メーカーに在庫があれば、ご入金・カード決済の確認から<b>3営業日以内</b>に出荷を手配します。'
+           . ($sr['n'] >= 5 ? '最近60日に発送した' . $sr['n'] . '件のうち' . $sr['in5'] . '件は、ご注文から5日以内に発送しました。' : '') . '</p>';
+    }
     if ($incl !== null && ($lt = kv_product_leadtime($p)) && trim((string)($lt['note'] ?? '')) !== '') {
         echo '<p class="src" style="color:#b45309;font-weight:700">納期：' . kv_e((string)$lt['note']) . '</p>';
     }
@@ -886,8 +892,10 @@ function kv_page_product(int $id): void
         echo '<p class="src" style="color:#b45309;font-weight:700">お支払い方法：' . ($pr === 'bank' ? '銀行振込のみ（前払い）' : 'クレジットカードのみ') . '</p>';
     }
     // 全商品：直送なので欠品で遅れることがある・カードは注文時は仮売上、在庫確認後に確定（2026-11-19 ユーザー指示）
+    // 2026-12-08 ユーザー指示: カートのボタンの上にあると買う前に不安になるので、ボタンの下に出す（文は同じ）
+    $after_cart = '';
     if ($incl !== null && !kv_inquiry_only($p) && function_exists('kv_stripe_ready') && kv_stripe_ready()) {
-        echo '<p class="src" style="color:#b45309">メーカーの欠品などで納期が長くかかる場合は、ご注文のあと納期をメールでお知らせし、ご了承をいただいてから手配します。ご了承いただけない場合はキャンセルできます（カードは仮売上を取り消すので、ご請求はありません）。クレジットカードは、ご注文の時点ではお支払い枠を確保する仮売上とし、在庫と納期を確かめて商品を手配してから売上を確定します。</p>';
+        $after_cart = '<p class="src" style="margin-top:12px">メーカーの欠品などで納期が長くかかる場合は、ご注文のあと納期をメールでお知らせし、ご了承をいただいてから手配します。ご了承いただけない場合はキャンセルできます（カードは仮売上を取り消すので、ご請求はありません）。クレジットカードは、ご注文の時点ではお支払い枠を確保する仮売上とし、在庫と納期を確かめて商品を手配してから売上を確定します。</p>';
     }
     if ($incl !== null && !kv_inquiry_only($p) && !kv_stock_orderable($p)) {
         // 在庫切れで注文を受け付けない設定のとき。カートの代わりに再入荷お知らせ（おちゃのこネットと同じ）
@@ -949,6 +957,7 @@ function kv_page_product(int $id): void
     }
     // 送料の注意書きは、価格のある X-Direct の商品では「基本情報」と「よくある質問」に任せる（同じ文が1ページに3回出ていた・2026-12-01）
     if (!(kv_is_xdirect() && $incl !== null)) { echo '<p class="src" style="margin-top:12px">' . kv_e(kv_shop('ship_note')) . '</p>'; }
+    echo $after_cart;
     echo kv_heavy_note([$p]);
     echo '</div></div></div>';
     // 基本情報（AI・検索エンジンが拾いやすい表。事実だけ）
