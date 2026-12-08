@@ -178,14 +178,8 @@ function kv_page_top(): void
     if (defined('KV_ORIGIN') && strpos(KV_ORIGIN, 'exdirect.net') !== false) {
     // 語句のまとまり（.ph）の途中では改行しない。行末がばらつかないように（2026-11-23 ユーザー指摘「文字の長さ・改行位置・行数がばらばら」）
     $ph = static fn(array $a): string => implode('', array_map(static fn($t) => '<span class="ph">' . $t . '</span>', $a));
-    echo '<section class="migrated">'
-       // 移行のお知らせ（題名・説明・旧店舗の案内）は外し、3つの枠だけ残す（2026-12-08 ユーザー指示）。トップの h1 は「買う理由」の見出しに移した
-       . '<ul class="points">'
-       . '<li><b>AIがすべて操作</b><span>商品登録・デザイン・受発注・</span><span>問い合わせ対応まで</span></li>'
-       . '<li><b>URLはそのまま</b><span>ブックマークや検索結果から、</span><span>これまでどおり開けます</span></li>'
-       . '<li><b>商品番号もそのまま</b><span>おちゃのこネットのときと</span><span>同じ番号で探せます</span></li>'
-       . '</ul>'
-       . '</section>'
+    // 移行のお知らせ（題名・説明・3つの枠・旧店舗の案内）はすべて外した（2026-12-08 ユーザー指示）。トップの h1 は「買う理由」の見出し
+    echo ''
        // X-Direct で買う理由（2026-12-01 ユーザー指示「AI がいちばん読むページを整える」）
        . kv_whyshop_html()
        // お知らせ欄（2026-11-30 ユーザー指示「お知らせ欄つくって」）。中身は kv_data/news.json = [{"date":"2026-11-30","title":"…","body":"…","url":"…"}]（新しい順に5件）
