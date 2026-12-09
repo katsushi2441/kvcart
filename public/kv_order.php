@@ -90,9 +90,42 @@ function kv_order_schema(): void
     }
 }
 
+/**
+ * 「市区町村・町名」の欄の終わりに番地まで書き、「番地」の欄にも同じ番地を書いた入力を直す（2026-12-09）。
+ * 例: 「都城市野々美谷町1536」＋「1536番地」→「都城市野々美谷町」＋「1536番地」。
+ * 番地の数字（全角・半角、ハイフンの種類、終わりの「番地」「番」「号」の違いは無視）が2文字以上で、
+ * 町名の欄の終わりと一致し、その手前が数字・ハイフンでないときだけ直す。ほかは何も変えない。
+ */
+function kv_addr_fix(array $p, string $prefix = ''): array
+{
+    $a1 = trim((string)($p[$prefix . 'address1'] ?? ''));
+    $a2 = trim((string)($p[$prefix . 'address2'] ?? ''));
+    if ($a1 === '' || $a2 === '') { return $p; }
+    $norm = function (string $s): string {
+        $s = mb_convert_kana($s, 'n', 'UTF-8');
+        $s = preg_replace('/[－ー‐―−ｰ—–]/u', '-', $s);
+        return preg_replace('/\s+/u', '', $s);
+    };
+    $core = preg_replace('/(番地|番|号)$/u', '', $norm($a2));
+    if (mb_strlen($core) < 2 || !preg_match('/^[0-9][0-9\-]*$/', $core)) { return $p; }
+    // 町名の欄を終わりから1文字ずつたどり、番地の数字と同じところまでを切り取る
+    $chars = preg_split('//u', $a1, -1, PREG_SPLIT_NO_EMPTY);
+    for ($cut = count($chars) - 1; $cut >= 1; $cut--) {
+        $tail = preg_replace('/(番地|番|号)$/u', '', $norm(implode('', array_slice($chars, $cut))));
+        if ($tail === $core) {
+            if (preg_match('/[0-9\-]$/', $norm(implode('', array_slice($chars, 0, $cut))))) { return $p; }
+            $p[$prefix . 'address1'] = trim(implode('', array_slice($chars, 0, $cut)));
+            return $p;
+        }
+        if (mb_strlen($tail) > mb_strlen($core)) { break; }
+    }
+    return $p;
+}
+
 /** 購入者の入力から、保存する住所文字列を組み立てる（都道府県＋市区町村＋番地＋建物）。 */
 function kv_join_address(array $p, string $prefix = ''): string
 {
+    $p = kv_addr_fix($p, $prefix);
     $k = fn($n) => trim((string)($p[$prefix . $n] ?? ''));
     return trim($k('pref') . $k('address1') . $k('address2') . ' ' . $k('address3'));
 }

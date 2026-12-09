@@ -424,6 +424,7 @@ function kv_page_member(): void
             return;
         }
         if ($act === 'profile') {
+            $_POST = kv_addr_fix($_POST);
             $err = kv_checkout_validate(['email' => $m['email']] + $_POST);
             if ($err) { $_SESSION['member_flash'] = implode(' / ', $err); }
             else { kv_member_update_profile($mid, $_POST); $_SESSION['member_flash'] = 'ご登録の情報を更新しました。'; }
@@ -571,6 +572,7 @@ function kv_page_member(): void
             echo '</select>';
         } else {
             echo '<input type="' . ($f['type'] ?? 'text') . '" name="' . $k . '" value="' . kv_e($v[$k] ?? '') . '">';
+            if (!empty($f['hint'])) { echo '<div class="hint">' . kv_e($f['hint']) . '</div>'; }
         }
         echo '</td></tr>';
     }

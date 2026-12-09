@@ -280,8 +280,8 @@ function kv_checkout_fields(): array
         'department'  => ['label' => '部署名', 'hint' => '※法人の方のみ'],
         'zip'         => ['label' => '郵便番号', 'required' => true, 'hint' => '例: 460-0008'],
         'pref'        => ['label' => '都道府県', 'required' => true, 'type' => 'pref'],
-        'address1'    => ['label' => '市区町村', 'required' => true],
-        'address2'    => ['label' => '番地', 'required' => true],
+        'address1'    => ['label' => '市区町村・町名', 'required' => true, 'hint' => '例: 名古屋市中区栄　※番地は次の欄にご記入ください'],
+        'address2'    => ['label' => '番地', 'required' => true, 'hint' => '例: 3-15-33'],
         'address3'    => ['label' => 'ビル名・マンション名など'],
         'email'       => ['label' => 'メールアドレス', 'required' => true, 'type' => 'email'],
         'tel'         => ['label' => '電話番号', 'required' => true, 'type' => 'tel'],
@@ -317,6 +317,7 @@ function kv_page_customer(): void
     $in = $_SESSION['checkout'] ?? ($mem ? kv_member_checkout_values($mem) + ['_member_save' => '1'] : []);
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!kv_csrf_ok()) { http_response_code(400); echo '不正なリクエストです'; return; }
+        $_POST = kv_addr_fix($_POST);   // 町名の欄と番地の欄に同じ番地を書いた入力を直す
         $in = $_POST;
         $err = kv_checkout_validate($_POST);
         if (!$err) {
@@ -402,6 +403,7 @@ function kv_page_delivery(): void
             }
             if (($_POST['ship_to'] ?? '') !== 'other') { $_POST['ship_to'] = 'same'; }
         }
+        $_POST = kv_addr_fix($_POST, 's_');
         $_SESSION['checkout'] = array_merge($c, [
             '_addr_save' => !empty($_POST['_addr_save']) ? '1' : '',
             '_addr_id' => (string)(int)($_POST['_addr_id'] ?? 0),   // 保存した届け先を選んだとき（その届け先の使った日だけ更新する）
@@ -437,8 +439,8 @@ function kv_page_delivery(): void
        . '<tr><th>都道府県</th><td><select name="s_pref"><option value="">選択してください</option>';
     foreach (kv_prefs() as $pf) { echo '<option>' . kv_e($pf) . '</option>'; }
     echo '</select></td></tr>'
-       . '<tr><th>市区町村</th><td><input type="text" name="s_address1"></td></tr>'
-       . '<tr><th>番地</th><td><input type="text" name="s_address2"></td></tr>'
+       . '<tr><th>市区町村・町名</th><td><input type="text" name="s_address1"><div class="hint">例: 名古屋市中区栄　※番地は次の欄にご記入ください</div></td></tr>'
+       . '<tr><th>番地</th><td><input type="text" name="s_address2"><div class="hint">例: 3-15-33</div></td></tr>'
        . '<tr><th>ビル名など</th><td><input type="text" name="s_address3"></td></tr>'
        . '<tr><th>電話番号</th><td><input type="text" name="s_tel"></td></tr></table>'
        . ($mem || !empty($c['_member_save'])
