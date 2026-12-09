@@ -894,7 +894,8 @@ function kv_page_product(int $id): void
     $short = preg_replace('/[（(][\s　]*[)）]/u', ' ', $short);
     $short = trim(preg_replace('/[\s　]+/u', ' ', $short));
     if (mb_strlen($short) < 2 || mb_strlen($short) > 40) { $short = $label; }
-    $shipShort = kv_is_xdirect() ? '送料は原則無料、メーカー・仕入先からの直送です。' : '';
+    $shipOwn = kv_product_text($p, 'ship');   // 商品ごとの送料の文（設置先で送料が変わる品・2026-12-09）
+    $shipShort = kv_is_xdirect() ? ($shipOwn !== '' ? $shipOwn : '送料は原則無料、メーカー・仕入先からの直送です。') : '';
     $summary = ($mk ? $mk['name'] . 'の' : '') . ($cat ? $cat['name'] . '「' : '「') . $short . '」'
              . ($m0 !== '' || kv_jan($p) !== '' ? '（' . trim(($m0 !== '' ? '型番 ' . $m0 : '') . (kv_jan($p) !== '' ? ($m0 !== '' ? '・' : '') . 'JAN ' . kv_jan($p) : '')) . '）' : '') . '。'
              . ($incl !== null ? kv_shop('name') . 'では税込' . number_format($incl) . '円（本体' . number_format((int)$p['price']) . '円）で販売しています。'
@@ -913,7 +914,7 @@ function kv_page_product(int $id): void
                 : 'ご注文・お問い合わせのあと、メーカー・仕入先に在庫と納期を確認してメールでご連絡します。メーカーの欠品などで納期が長くかかる場合は、ご注文のあと納期をメールでお知らせし、ご了承をいただいてから手配します。ご了承いただけない場合はキャンセルできます。'
                   . (function_exists('kv_stripe_ready') && kv_stripe_ready() ? 'クレジットカードは、ご注文の時点ではお支払い枠を確保する仮売上とし、在庫と納期を確かめて商品を手配してから売上を確定します。' : '')],
     ];
-    if (kv_is_xdirect()) { $pfaq[] = [$label . 'の送料はかかりますか？', kv_shop('ship_note')]; }
+    if (kv_is_xdirect()) { $pfaq[] = [$label . 'の送料はかかりますか？', $shipOwn !== '' ? $shipOwn : kv_shop('ship_note')]; }
     $o = kv_base_url();
     $crumbs = [['@type' => 'ListItem', 'position' => 1, 'name' => 'トップ', 'item' => $o . '/']];
     if ($mk) { $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => $mk['name'], 'item' => $o . '/product-group/' . (int)$mk['id']]; }
@@ -980,7 +981,7 @@ function kv_page_product(int $id): void
             ? 'この1年で <b>' . (int)$or['y1'] . '回</b> ご注文いただいています' . ($or['last'] !== '' ? '（最近のご注文 ' . (int)substr($or['last'], 5, 2) . '月' . (int)substr($or['last'], 8, 2) . '日）' : '')
             : 'これまでに <b>' . (int)$or['y5'] . '回</b> ご注文いただいています') . '</p>';
     }
-    if (($sl = kv_stock_label($p)) !== '') {
+    if (($sl = kv_product_text($p, 'stock') ?: kv_stock_label($p)) !== '') {
         echo '<p class="src"' . (kv_stock_state($p) === 'low' ? ' style="color:#b45309;font-weight:700"' : '') . '>' . kv_e($sl) . '</p>';
     }
     // お届けの目安（2026-12-08 ユーザー指示）。ご利用案内・特商法表示の「在庫品は決済確定日より3営業日以内に出荷手配」と同じ内容＋発送の実績
@@ -1020,7 +1021,7 @@ function kv_page_product(int $id): void
         // 問い合わせ扱い。価格は出し、カートの代わりにお問い合わせ（2026-11-16）。
         // 販売終了の品だけでなく、価格・納期を問い合わせで受ける品（大阪ジャッキ・ヤマダ等・11/18 指示A）にも付くので、
         // 「販売が終了した」とは言い切らない（2026-11-27: 656品が販売終了に見えていた）
-        echo '<div class="note">この商品は、お問い合わせで承ります。在庫・納期を確かめてお返事します。メーカーで販売が終わっている場合は、後継の機種をご案内します。</div>'
+        echo '<div class="note">' . kv_e(kv_product_text($p, 'ask') ?: 'この商品は、お問い合わせで承ります。在庫・納期を確かめてお返事します。メーカーで販売が終わっている場合は、後継の機種をご案内します。') . '</div>'
            . '<p><a class="btn" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '">この商品について問い合わせる</a></p>';
     } elseif ($incl !== null) {
         // オプション（おちゃのこネットの「オプション」と同じ。選ばないとカートに入らない）
@@ -1084,7 +1085,7 @@ function kv_page_product(int $id): void
                  ? '<a href="' . kv_url('product-group/' . (int)$mk['id'] . '/list/' . (int)$cat['id']) . '">' . kv_e($mk['name'] . 'の' . $cat['name']) . '（' . number_format($mcn) . '点）</a>' : ''],
              ['価格', $incl !== null ? '税込' . number_format($incl) . '円（本体' . number_format((int)$p['price']) . '円）' : '価格・納期はお問い合わせください'],
              ['メーカー希望小売価格', $p['list_price'] && $incl !== null && (int)$p['list_price'] > (int)$p['price'] ? number_format((int)$p['list_price']) . '円' : ''],
-             ['送料', kv_e(kv_shop('ship_note'))],
+             ['送料', kv_e($shipOwn !== '' ? $shipOwn : kv_shop('ship_note'))],
              ['お届け', kv_is_xdirect() ? 'メーカー・仕入先から直送（在庫・納期を確認してからご連絡します）' : ''],
              ['重量物', kv_is_xdirect() && kv_is_heavy($p) ? '車上渡し（荷降ろし機が必要）。' . kv_e(kv_heavy_text()) : '']];
     echo '<h2>基本情報</h2><div class="scroll"><table class="t spec">';

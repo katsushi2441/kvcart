@@ -242,6 +242,18 @@ function kv_product_leadtime(array $p): ?array
 }
 
 /**
+ * 商品ごとの送料・在庫・お問い合わせの文（2026-12-09）。kv_data/product_leadtime.json の商品の行に足す。
+ *   "ship": 送料の文（商品ページの冒頭・基本情報・よくある質問の「送料は原則無料」の代わりに出す）
+ *   "stock": 在庫の欄の文　"ask": お問い合わせで受ける商品の案内の文
+ * 設置先で送料・設置費が変わる品（AEROFORGE DYNAMICS の除雪ロボット）で、全商品共通の「送料は原則無料」が合わないため。無ければ今までどおり。
+ */
+function kv_product_text(array $p, string $key): string
+{
+    $lt = kv_product_leadtime($p);
+    return is_array($lt) ? trim((string)($lt[$key] ?? '')) : '';
+}
+
+/**
  * メーカーごと・商品ごとのお支払い方法（2026-11-20 ユーザー指示）。
  * kv_data/payment_rules.json: {"makers": {"メーカーID": "bank"}, "products": {"商品ID": "bank"|"stripe"|"all"}}
  *   bank = 銀行振込のみ／stripe = クレジットカードのみ／all = 制限なし（メーカーの指定を商品だけ外すとき）

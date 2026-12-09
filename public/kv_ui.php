@@ -254,7 +254,9 @@ function kv_why_points(?array $p = null): array
     if (!kv_is_xdirect()) { return []; }
     // 商品ごとのお支払い方法（銀行振込のみ・カードのみ）に合わせて、使えない方法の言葉は出さない
     $pr = ($p && function_exists('kv_payment_rule')) ? kv_payment_rule($p) : 'all';
-    return array_values(array_filter(['送料は原則無料', 'メーカー・仕入先から直送の新品正規品',
+    // 送料の文が商品ごとに決まっている品（設置先で送料が変わる品）には「送料は原則無料」を出さない（2026-12-09）
+    $free = ($p && function_exists('kv_product_text') && kv_product_text($p, 'ship') !== '') ? '' : '送料は原則無料';
+    return array_values(array_filter([$free, 'メーカー・仕入先から直送の新品正規品',
             $pr !== 'card' ? '銀行振込は在庫と納期を確かめてからのお振込み' : '',
             $pr !== 'bank' ? 'カードは Stripe の決済画面（当店はカード番号を持ちません）' : '',
             'インボイス対応・請求書と領収書をPDFで', '見積書の発行・大学や研究機関の後払い']));
