@@ -20,6 +20,7 @@ require __DIR__ . '/kv_shop.php';
 require __DIR__ . '/kv_session.php';
 require __DIR__ . '/kv_lib.php';
 require __DIR__ . '/kv_ui.php';
+require __DIR__ . '/kv_recommendations.php';
 require __DIR__ . '/kv_order.php';
 require __DIR__ . '/kv_cart.php';
 require __DIR__ . '/kv_stripe.php';
@@ -173,6 +174,7 @@ function kv_page_top(): void
                  'potentialAction' => ['@type' => 'SearchAction', 'target' => kv_base_url() . '/search?q={q}', 'query-input' => 'required name=q']],
             ] + (kv_common_faq_ld() ? [2 => ['@type' => 'FAQPage', 'mainEntity' => kv_common_faq_ld()]] : [])]]);
     echo '<div class="wrap">';
+    kv_recommendations_home();
     // おちゃのこネットから自社システムへ移したことを、トップで一番目立たせる（2026-11-15 依頼）。
     // X-Direct（exdirect.net）だけのお知らせ。配布版を使う店には出さない
     if (defined('KV_ORIGIN') && strpos(KV_ORIGIN, 'exdirect.net') !== false) {
@@ -965,6 +967,7 @@ function kv_page_product(int $id): void
                . (kv_member_current() ? '' : ' <a href="' . kv_url('member/login') . '">ログイン</a>') . '</span></p>';
         }
     }
+    kv_recommendations_product($p);
     if (kv_is_xdirect() && $incl !== null) {
         // 選ばれる理由を価格のすぐ下に短く（2026-12-01 ユーザー指示）。安さの理由は1行とリンクだけ
         echo '<ul class="whybuy">' . implode('', array_map(fn($t) => '<li>' . kv_e($t) . '</li>', kv_why_points($p))) . '</ul>'
