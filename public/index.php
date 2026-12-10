@@ -1206,11 +1206,19 @@ function kv_page_retired(int $id): void
        . '</div>';
     // 後継の機種の案内（2026-12-01 ユーザー指示「RG-1N にして、案内して」）。kv_data/retired_successor.json = {"取り下げた番号": 後継の番号}。
     // 転送（301）はしない。ページの一番上に後継の機種を出す
+    // 値は 後継の番号1つ・番号の並び（後継が何点もあるとき）・{"ids": [...], "title": "…", "lead": "…"}（「各種」を品番ごとに分けて売っているときなど）のどれでもよい（2026-12-10）
     $sf = KV_DATA . '/retired_successor.json';
     $suc = is_file($sf) ? (json_decode((string)file_get_contents($sf), true) ?: []) : [];
-    if (isset($suc[(string)$id]) && ($q = kv_product((int)$suc[(string)$id])) && !(int)($q['hidden'] ?? 0)) {
-        echo '<h2>後継の機種</h2><p>メーカーで販売が終わったため、後継の機種をご案内します。</p><div class="grid">';
-        kv_card($q);
+    $sv = $suc[(string)$id] ?? null;
+    $sids = is_array($sv) ? (array_is_list($sv) ? $sv : (array)($sv['ids'] ?? [])) : ($sv !== null ? [$sv] : []);
+    $sq = [];
+    foreach ($sids as $sid) { if (($q = kv_product((int)$sid)) && !(int)($q['hidden'] ?? 0)) $sq[] = $q; }
+    if ($sq) {
+        $st = is_array($sv) && !array_is_list($sv) ? (string)($sv['title'] ?? '') : '';
+        $sl = is_array($sv) && !array_is_list($sv) ? (string)($sv['lead'] ?? '') : '';
+        echo '<h2>' . kv_e($st !== '' ? $st : '後継の機種') . '</h2><p>'
+           . kv_e($sl !== '' ? $sl : 'メーカーで販売が終わったため、後継の機種をご案内します。') . '</p><div class="grid">';
+        foreach ($sq as $q) kv_card($q);
         echo '</div>';
     }
     if ($sug) {
