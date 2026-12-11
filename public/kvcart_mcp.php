@@ -12,6 +12,14 @@
  *     command = "php"
  *     args = ["/path/to/public/kvcart_mcp.php"]
  *
+ * 読むだけにする（2026-12-11）:
+ *   KVCART_MCP_READONLY=1 を渡すと、商品の登録・更新と受注の処理状況の変更を出さず、呼ばれても断る。
+ *     claude mcp add kvcart -e KVCART_MCP_READONLY=1 -- php /path/to/public/kvcart_mcp.php
+ *
+ * 記録（2026-12-11）:
+ *   商品の登録・更新は、管理画面と同じ kv_pupdate / kv_plog を通し、「商品の変更履歴」（how=AI（MCP））と
+ *   在庫数変更履歴に残す。受注の処理状況は kv_order_flag が受注の履歴に残す。
+ *
  * 設計（kdbagent・kaimom・klcrm・kjishin と同じ約束）:
  *   - **製品本体の関数をそのまま呼ぶ薄い橋**。ここで別のロジックを作らない。
  *   - **商品IDは勝手に振り直さない。** /product/<id> というURLがブックマークされているので、
@@ -23,7 +31,9 @@
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
-define('KVCART_MCP_VERSION', '1.0.0');
+define('KVCART_MCP_VERSION', '1.1.0');
+define('KVCART_MCP_READONLY', getenv('KVCART_MCP_READONLY') === '1');
+const KVCART_MCP_WRITE_TOOLS = ['kvcart_upsert_product', 'kvcart_set_order_flag'];
 
 $dir = __DIR__;
 foreach (['kv_shop.php', 'kv_lib.php', 'kv_order.php'] as $f) {
@@ -33,6 +43,9 @@ ob_start();
 require "$dir/kv_shop.php";
 require "$dir/kv_lib.php";
 require "$dir/kv_order.php";
+// 商品の変更履歴（kv_pupdate・kv_plog）は管理画面と同じものを使う。関数を並べたファイルで、読み込むだけでは何も動かない。
+if (!is_file("$dir/kv_admin_catalog.php")) { ob_end_clean(); fwrite(STDERR, "kv_admin_catalog.php が同じフォルダにありません\n"); exit(1); }
+require_once "$dir/kv_admin_catalog.php";
 ob_end_clean();
 
 if (!function_exists('kv_db')) { fwrite(STDERR, "kvcart を読み込めませんでした\n"); exit(1); }
@@ -80,6 +93,7 @@ function t_get(array $a)
 
 function t_upsert(array $a)
 {
+    if (KVCART_MCP_READONLY) { return err('この窓口は読むだけです（KVCART_MCP_READONLY=1）。商品は変えられません'); }
     $id = isset($a['id']) ? (int)$a['id'] : 0;
     $name = trim((string)($a['name'] ?? ''));
     if ($id <= 0 && $name === '') { return err('新規登録には name が要ります'); }
@@ -110,10 +124,10 @@ function t_upsert(array $a)
     if ($cur) {
         // 既存の商品は、渡された項目だけを UPDATE する（2026-11-17）。以前は INSERT OR REPLACE で、
         // ここに無い列（variations=オプション、price_unspecified=お問い合わせ品）が消えていた。
+        // 2026-12-11: 管理画面と同じ kv_pupdate を通し、商品の変更履歴と在庫数変更履歴に残す。
         $set = array_values(array_filter($cols, fn($c) => array_key_exists($c, $a)));
         if ($set) {
-            $db->prepare('UPDATE products SET ' . implode(',', array_map(fn($c) => "$c=?", $set)) . ',updated_at=? WHERE id=?')
-               ->execute(array_merge(array_map(fn($c) => $a[$c], $set), [date('c'), $id]));
+            kv_pupdate($id, array_intersect_key($a, array_flip($set)), 'AI（MCP）');
         }
         return [true, j(['ok' => true, 'id' => $id, 'url' => '/product/' . $id, 'created' => false, 'updated' => $set,
                          'notes' => $GLOBALS['NOTES']])];
@@ -122,6 +136,7 @@ function t_upsert(array $a)
         . ',updated_at,imported_at) VALUES (?,' . implode(',', array_fill(0, count($cols), '?')) . ',?,?)')
        ->execute(array_merge([$id], array_values($vals),
                              [date('c'), $cur['imported_at'] ?? date('c')]));
+    kv_plog($id, [], $vals, 'AI（MCP）で新規登録');
     return [true, j(['ok' => true, 'id' => $id, 'url' => '/product/' . $id,
                      'created' => empty($cur),
                      'notes' => array_merge($GLOBALS['NOTES'],
@@ -169,6 +184,7 @@ function t_order(array $a)
 
 function t_order_flag(array $a)
 {
+    if (KVCART_MCP_READONLY) { return err('この窓口は読むだけです（KVCART_MCP_READONLY=1）。受注の処理状況は変えられません'); }
     $id = (int)($a['id'] ?? 0);
     $flag = (string)($a['flag'] ?? '');
     if (!kv_order($id)) { return err("受注が見つかりません: $id"); }
@@ -278,14 +294,19 @@ while (($line = fgets($in)) !== false) {
                     . '（お客様のブックマークと検索結果がそのIDを指しています）'
                     . '金額・在庫・型番は利用者が指示した値だけを書き、推測で埋めないでください。'
                     . '「発送済み」などの処理状況は、実際の作業が終わってから立ててください。'
-                    . '受注の処理状況は「受注・入金・発送・その他」がそれぞれ独立しています。',
+                    . '受注の処理状況は「受注・入金・発送・その他」がそれぞれ独立しています。'
+                    . 'AIが変えた商品は、管理画面の「商品の変更履歴」に「AI（MCP）」として残ります。'
+                    . (KVCART_MCP_READONLY ? 'この窓口は読むだけに設定されています（登録・更新・処理状況の変更はできません）。' : ''),
             ]]);
             break;
         case 'ping':
             out(['jsonrpc' => '2.0', 'id' => $rid, 'result' => new stdClass()]);
             break;
         case 'tools/list':
-            out(['jsonrpc' => '2.0', 'id' => $rid, 'result' => ['tools' => $TOOLS]]);
+            $list = KVCART_MCP_READONLY
+                ? array_values(array_filter($TOOLS, fn($t) => !in_array($t['name'], KVCART_MCP_WRITE_TOOLS, true)))
+                : $TOOLS;
+            out(['jsonrpc' => '2.0', 'id' => $rid, 'result' => ['tools' => $list]]);
             break;
         case 'tools/call':
             $name = (string)($params['name'] ?? '');

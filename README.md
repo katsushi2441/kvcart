@@ -143,6 +143,15 @@ claude mcp add kvcart -- php /path/to/public/kvcart_mcp.php
 instructions に **「商品IDは /product/<id> というURLそのもの。既存商品のIDを変えてはいけない」**
 と明記してある。金額・在庫は利用者が指示した値だけを書き、推測で埋めない約束。
 
+- AI が登録・更新した商品は、管理画面と同じ `kv_pupdate` / `kv_plog` を通るので、「商品の変更履歴」に
+  `AI（MCP）`（新規は `AI（MCP）で新規登録`）として残る。在庫を変えれば在庫数変更履歴にも残る。
+  受注の処理状況の変更は、受注の履歴に残る。
+- 読むだけにするときは `KVCART_MCP_READONLY=1`。登録・更新と処理状況の変更の2つを出さず、呼ばれても断る。
+
+```bash
+claude mcp add kvcart -e KVCART_MCP_READONLY=1 -- php /path/to/public/kvcart_mcp.php
+```
+
 ## 移行手順
 
 `docs/MIGRATION.md` を見る。ドメイン切替は `KV_BASE` を `''` にするだけ。
