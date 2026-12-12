@@ -512,7 +512,7 @@ function kv_jp_holidays(int $y): array
     return $out;
 }
 
-/** 営業カレンダー（当月と来月）。休業日は日本の暦どおり＝土日・祝日（2026-12-12 ユーザー指示）。日付は日本時間で決める */
+/** 営業カレンダー（当月と来月）。休業日は日本の暦どおり＝土日・祝日と、毎年の年末年始休暇 12/29〜1/3（2026-12-12 ユーザー指示）。日付は日本時間で決める */
 function kv_bizcal_html(): string
 {
     $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Tokyo'));
@@ -532,16 +532,17 @@ function kv_bizcal_html(): string
         for ($d = 1; $d <= $days; $d++) {
             $ymd = sprintf('%04d-%02d-%02d', $y, $mo, $d);
             $col = ($lead + $d - 1) % 7;
-            $off = $col === 0 || $col === 6 || isset($hol[$ymd]);
+            $nenmatsu = ($mo === 12 && $d >= 29) || ($mo === 1 && $d <= 3);
+            $off = $col === 0 || $col === 6 || isset($hol[$ymd]) || $nenmatsu;
             $cls = trim(($off ? 'off' : '') . ($ymd === $today ? ' today' : ''));
-            $ttl = isset($hol[$ymd]) ? $hol[$ymd] : ($off ? '休業日' : '');
+            $ttl = trim((isset($hol[$ymd]) ? $hol[$ymd] : '') . ($nenmatsu ? ' 年末年始休暇' : '')) ?: ($off ? '休業日' : '');
             $html .= '<td' . ($cls ? ' class="' . $cls . '"' : '') . ($ttl ? ' title="' . kv_e($ttl) . '"' : '') . '>' . $d . '</td>';
             if ($col === 6 && $d < $days) $html .= '</tr><tr>';
         }
         $rest = (7 - ($lead + $days) % 7) % 7;
         $html .= str_repeat('<td></td>', $rest) . '</tr></table>';
     }
-    $html .= '<p class="note"><i></i>は休業日です。土曜・日曜・祝日をお休みにしています。<br>'
+    $html .= '<p class="note"><i></i>は休業日です。土曜・日曜・祝日と、年末年始（12月29日〜1月3日）をお休みにしています。<br>'
            . 'ご注文はWebサイトから24時間受け付けています。休業日にいただいたご注文・お問い合わせは、翌営業日から順に対応いたします。</p></section>';
     return $html;
 }
