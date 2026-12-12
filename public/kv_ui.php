@@ -144,6 +144,17 @@ table.t th{background:#f5f8f9;white-space:nowrap}
 .desc table{max-width:100%}
 footer.site{border-top:1px solid #e5ebf1;background:#fff;margin-top:40px}
 footer.site .inner{max-width:1080px;margin:0 auto;padding:20px 16px;font-size:13px;color:#5b6b76}
+.bizcal{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-start;margin:0 0 18px}
+.bizcal h2{width:100%;margin:0;font-size:15px;color:#24323b}
+.bizcal table{border-collapse:collapse;font-size:12.5px;text-align:center}
+.bizcal caption{font-weight:700;color:#24323b;padding:0 0 4px;text-align:left}
+.bizcal th,.bizcal td{width:32px;height:26px;padding:0;border:1px solid #e5ebf1}
+.bizcal th{background:#f5f8f9;font-weight:600}
+.bizcal th.sun{color:#bf0000}.bizcal th.sat{color:#1f5fbf}
+.bizcal td.off{background:#fde8e8;color:#bf0000;font-weight:600}
+.bizcal td.today{outline:2px solid #0a9a8f;outline-offset:-2px}
+.bizcal .note{flex:1 1 220px;margin:0;font-size:12.5px;line-height:1.7}
+.bizcal .note i{display:inline-block;width:12px;height:12px;background:#fde8e8;border:1px solid #f3c4c4;vertical-align:-1px;margin-right:4px}
 .makers{display:flex;flex-wrap:wrap;gap:8px;font-size:13.5px}
 .makers a{background:#fff;border:1px solid #dfe8ee;border-radius:99px;padding:6px 13px;text-decoration:none}
 
@@ -467,6 +478,74 @@ function kv_admin_head(string $title): void
        . '<a href="?a=manual">運営マニュアル</a><a href="?logout=1">ログアウト</a>' : '') . '</div></div>';
 }
 
+/** 日本の祝日（祝日法・2020年以降の日付。振替休日・国民の休日を含む）。返り値は ['Y-m-d' => 名前] */
+function kv_jp_holidays(int $y): array
+{
+    $nth = function (int $m, int $n) use ($y): int {   // その月の第n月曜日
+        $w = (int)date('w', mktime(0, 0, 0, $m, 1, $y));
+        return 1 + (8 - $w) % 7 + 7 * ($n - 1);
+    };
+    $k = $y - 1980;
+    $d = [
+        [1, 1, '元日'], [1, $nth(1, 2), '成人の日'], [2, 11, '建国記念の日'], [2, 23, '天皇誕生日'],
+        [3, (int)floor(20.8431 + 0.242194 * $k - floor($k / 4)), '春分の日'],
+        [4, 29, '昭和の日'], [5, 3, '憲法記念日'], [5, 4, 'みどりの日'], [5, 5, 'こどもの日'],
+        [7, $nth(7, 3), '海の日'], [8, 11, '山の日'], [9, $nth(9, 3), '敬老の日'],
+        [9, (int)floor(23.2488 + 0.242194 * $k - floor($k / 4)), '秋分の日'],
+        [10, $nth(10, 2), 'スポーツの日'], [11, 3, '文化の日'], [11, 23, '勤労感謝の日'],
+    ];
+    $h = [];
+    foreach ($d as [$m, $day, $name]) $h[sprintf('%04d-%02d-%02d', $y, $m, $day)] = $name;
+    ksort($h);
+    $out = $h;
+    foreach ($h as $ymd => $name) {
+        $t = strtotime($ymd);
+        if (date('w', $t) === '0') {            // 日曜の祝日 → 次の祝日でない日が振替休日
+            do { $t += 86400; } while (isset($h[date('Y-m-d', $t)]));
+            $out[date('Y-m-d', $t)] = '振替休日';
+        }
+        $next = date('Y-m-d', $t2 = strtotime($ymd) + 2 * 86400);   // 祝日にはさまれた平日 → 国民の休日
+        $mid = date('Y-m-d', $t2 - 86400);
+        if (isset($h[$next]) && !isset($h[$mid]) && date('w', $t2 - 86400) !== '0') $out[$mid] = '国民の休日';
+    }
+    ksort($out);
+    return $out;
+}
+
+/** 営業カレンダー（当月と来月）。休業日は日本の暦どおり＝土日・祝日（2026-12-12 ユーザー指示）。日付は日本時間で決める */
+function kv_bizcal_html(): string
+{
+    $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Tokyo'));
+    $today = $now->format('Y-m-d');
+    $first = $now->modify('first day of this month');
+    $html = '<section class="bizcal" aria-label="営業カレンダー"><h2>営業カレンダー</h2>';
+    foreach ([$first, $first->modify('+1 month')] as $m) {
+        $y = (int)$m->format('Y'); $mo = (int)$m->format('n');
+        $hol = kv_jp_holidays($y);
+        $html .= '<table><caption>' . $y . '年' . $mo . '月</caption><tr>';
+        foreach (['日', '月', '火', '水', '木', '金', '土'] as $i => $w)
+            $html .= '<th' . ($i === 0 ? ' class="sun"' : ($i === 6 ? ' class="sat"' : '')) . '>' . $w . '</th>';
+        $html .= '</tr><tr>';
+        $lead = (int)$m->format('w');
+        $html .= str_repeat('<td></td>', $lead);
+        $days = (int)$m->format('t');
+        for ($d = 1; $d <= $days; $d++) {
+            $ymd = sprintf('%04d-%02d-%02d', $y, $mo, $d);
+            $col = ($lead + $d - 1) % 7;
+            $off = $col === 0 || $col === 6 || isset($hol[$ymd]);
+            $cls = trim(($off ? 'off' : '') . ($ymd === $today ? ' today' : ''));
+            $ttl = isset($hol[$ymd]) ? $hol[$ymd] : ($off ? '休業日' : '');
+            $html .= '<td' . ($cls ? ' class="' . $cls . '"' : '') . ($ttl ? ' title="' . kv_e($ttl) . '"' : '') . '>' . $d . '</td>';
+            if ($col === 6 && $d < $days) $html .= '</tr><tr>';
+        }
+        $rest = (7 - ($lead + $days) % 7) % 7;
+        $html .= str_repeat('<td></td>', $rest) . '</tr></table>';
+    }
+    $html .= '<p class="note"><i></i>は休業日です。土曜・日曜・祝日をお休みにしています。<br>'
+           . 'ご注文はWebサイトから24時間受け付けています。休業日にいただいたご注文・お問い合わせは、翌営業日から順に対応いたします。</p></section>';
+    return $html;
+}
+
 function kv_footer(): void
 {
     if (defined('KV_ADMIN')) { echo '</body></html>'; return; }
@@ -481,7 +560,7 @@ function kv_footer(): void
         echo '<p class="src"><a href="' . kv_url('page/16') . '">よくあるご質問をもっと見る</a> ・ <a href="' . kv_url('info') . '">特定商取引法表示</a></p></div></section>';
     }
     // 規約・プライバシーポリシーは **全ページから1クリックで開ける**ようにする
-    echo '<footer class="site"><div class="inner">'
+    echo '<footer class="site"><div class="inner">' . kv_bizcal_html()
        . '<p><a href="' . kv_url('info') . '">特定商取引法表示</a>'
        . ' ・ <a href="' . kv_url('help') . '">ご利用案内</a>'
        . ' ・ <a href="' . kv_url('terms') . '">ご利用規約</a>'
