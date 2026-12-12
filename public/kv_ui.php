@@ -153,7 +153,7 @@ footer.site .inner{max-width:1080px;margin:0 auto;padding:20px 16px;font-size:13
 .bizcal th.sun{color:#bf0000}.bizcal th.sat{color:#1f5fbf}
 .bizcal td.off{background:#fde8e8;color:#bf0000;font-weight:600}
 .bizcal td.today{outline:2px solid #0a9a8f;outline-offset:-2px}
-.bizcal .note{flex:1 1 220px;margin:0;font-size:12.5px;line-height:1.7}
+.bizcal .note{flex:1 1 220px;min-width:0;max-width:100%;box-sizing:border-box;margin:0;font-size:12.5px;line-height:1.7}
 .bizcal .note i{display:inline-block;width:12px;height:12px;background:#fde8e8;border:1px solid #f3c4c4;vertical-align:-1px;margin-right:4px}
 .makers{display:flex;flex-wrap:wrap;gap:8px;font-size:13.5px}
 .makers a{background:#fff;border:1px solid #dfe8ee;border-radius:99px;padding:6px 13px;text-decoration:none}
