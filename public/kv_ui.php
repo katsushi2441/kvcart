@@ -55,8 +55,9 @@ function kv_head(string $title, string $desc = '', string $path = '/', array $ex
        . ($og ? '<meta property="og:image" content="' . kv_e($og) . '">' : '')
        . '<meta name="twitter:card" content="summary_large_image">';
     if (!empty($extra['jsonld'])) {
+        // JSON_HEX_TAG: < > を \u003C \u003E にする。お客様が書いた文（商品の評価・2026-12-13）に </script> があっても、ここで閉じないように
         echo '<script type="application/ld+json">'
-           . json_encode($extra['jsonld'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+           . json_encode($extra['jsonld'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG)
            . '</script>';
     }
     if (!empty($extra['noindex'])) { echo '<meta name="robots" content="noindex">'; }

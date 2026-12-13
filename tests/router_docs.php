@@ -14,4 +14,10 @@ if (preg_match('#^/exdirect(/img/.+)$#', $sp, $m) && is_file(__DIR__ . '/../publ
     readfile($f);
     return true;
 }
+// 管理画面も写しの DB で開く（2026-12-13 商品の評価の試験）。router.php は実在ファイルに false を返すが、
+// ここから require しただけでは false が組み込みサーバーに届かず空のページになるので、この中で読み込む（KV_DATA・KV_DB は上の写しのまま）
+if ($sp === '/admin.php' || $sp === '/exdirect/admin.php') {
+    require __DIR__ . '/../public/admin.php';
+    return true;
+}
 require __DIR__ . '/router.php';

@@ -920,6 +920,9 @@ function kv_page_product(int $id): void
     if ($mk) { $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => $mk['name'], 'item' => $o . '/product-group/' . (int)$mk['id']]; }
     if ($cat) { $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => $cat['name'], 'item' => $o . '/product-list/' . (int)$cat['id']]; }
     $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => (string)$p['name']];
+    // 購入者の評価（kv_review.php・2026-12-13）。公開した評価が1件以上ある商品だけ aggregateRating と review を足す。0件なら何も足さない
+    $rvsum = kv_review_summary($id);
+    $jsonld += kv_review_jsonld($rvsum);
     $prodLd = array_filter($jsonld); unset($prodLd['@context']);
     $graph = ['@context' => 'https://schema.org', '@graph' => [
         $prodLd,
@@ -1096,6 +1099,7 @@ function kv_page_product(int $id): void
         // 商品説明は AI で作っている（2026-11-19 ユーザー指示）。誤りがありうることと、メーカーの資料で確かめてほしいことを説明のすぐ下に
         if (kv_is_xdirect()) { echo '<p class="descnote">※商品説明は、メーカーの公表資料などをもとに AI を使って作成しているため、誤りがある場合があります。ご注文の前に、メーカーのカタログや公式サイトで仕様をご確認ください。</p>'; }
     }
+    echo kv_review_product_section($rvsum);   // 購入者の評価（公開した評価が無ければ何も出さない）
     echo '<h2>' . kv_e($label) . 'についてよくある質問</h2><div class="faq">';
     foreach ($pfaq as $x) { echo '<h3>' . kv_e($x[0]) . '</h3><p>' . kv_e($x[1]) . '</p>'; }
     echo '</div>';

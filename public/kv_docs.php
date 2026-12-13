@@ -19,6 +19,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/kv_ops.php';
+require_once __DIR__ . '/kv_review.php';   // 購入者の商品の評価（発送済みの注文の確認ページから書く・2026-12-13）
 if (!function_exists('kv_base_url')) { require_once __DIR__ . '/kv_ui.php'; }
 
 const KV_DOCS_ORDER = ['invoice', 'delivery', 'receipt'];
@@ -247,6 +248,8 @@ function kv_page_order_view(): void
         return;
     }
     $oid = (int)$o['id'];
+    // 商品の評価の書き込み（kv_review.php）。うまくいけば確認ページへ戻して終わる
+    $rvpost = (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['review_pid'])) ? kv_review_post($o, $t) : [];
     kv_docs_sync($oid);
     $o = kv_order($oid);
     $issued = kv_docs_issued($oid);
@@ -278,6 +281,7 @@ function kv_page_order_view(): void
        . ((int)$o['shipping'] > 0 ? $row('送料', number_format((int)$o['shipping']) . '円') : '')
        . $row('合計（税込）', number_format((int)$o['total']) . '円', true)
        . '</div>';
+    echo kv_review_order_section($o, $t, $rvpost);   // 発送済みの注文だけ（kv_review.php）
     echo '<h2>請求書・納品書・領収書</h2><div class="panel">';
     if ((int)$o['cancelled'] === 1) {
         echo '<p>このご注文はキャンセルされたため、書類は発行していません。</p>';
