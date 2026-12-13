@@ -281,14 +281,15 @@ function kv_admin_reviews(): void
        . '<div class="scroll"><table class="t"><tr><th>書いた日時</th><th>商品</th><th>受注</th><th>評価</th><th>ひとこと・表示名</th><th>状態</th><th></th></tr>';
     if (!$rows) { echo '<tr><td colspan="7" class="src">ありません。</td></tr>'; }
     foreach ($rows as $r) {
-        $tag = ['pending' => 'or', 'approved' => 'gr', 'rejected' => ''][$r['status']] ?? '';
+        // 管理画面のこの画面には .tag の色の CSS が無いので、色はここで付ける
+        $tag = ['pending' => 'background:#fff1d6;color:#8a5200', 'approved' => 'background:#def5e6;color:#14632f', 'rejected' => 'background:#e8eef3;color:#33414d'][$r['status']] ?? '';
         echo '<tr><td class="src" style="white-space:nowrap">' . kv_e(substr((string)$r['created_at'], 0, 16)) . '</td>'
            . '<td style="max-width:280px;font-size:13px"><a href="' . kv_e(kv_url('product/' . (int)$r['product_id'])) . '" target="_blank" rel="noopener">' . kv_e((string)($r['pname'] ?? ('商品 ' . (int)$r['product_id']))) . '</a></td>'
            . '<td style="white-space:nowrap"><a href="?a=order&amp;id=' . (int)$r['order_id'] . '">' . kv_e((string)($r['code'] ?? $r['order_id'])) . '</a></td>'
            . '<td style="white-space:nowrap;color:#e0a100">' . kv_review_stars((int)$r['rating']) . ' <span class="src">' . (int)$r['rating'] . '</span></td>'
            . '<td style="max-width:420px;font-size:13px;white-space:pre-line;overflow-wrap:anywhere">' . (trim((string)$r['body']) !== '' ? kv_e((string)$r['body']) : '<span class="src">（ひとことなし）</span>')
            . '<div class="src">表示名：' . kv_e(kv_review_name($r)) . '</div></td>'
-           . '<td style="white-space:nowrap"><span class="tag ' . $tag . '">' . kv_e(KV_REVIEW_STATUS[$r['status']] ?? $r['status']) . '</span>'
+           . '<td style="white-space:nowrap"><span style="display:inline-block;font-size:12px;padding:1px 8px;border-radius:9px;' . $tag . '">' . kv_e(KV_REVIEW_STATUS[$r['status']] ?? $r['status']) . '</span>'
            . ($r['decided_at'] ? '<div class="src">' . kv_e(substr((string)$r['decided_at'], 0, 16)) . '</div>' : '') . '</td>'
            . '<td style="white-space:nowrap">'
            . ($r['status'] !== 'approved' ? '<button class="btn" type="submit" name="decide" value="' . (int)$r['id'] . ':approved">公開する</button> ' : '')
