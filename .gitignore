@@ -11,3 +11,5 @@ public/kv_data/images/
 __pycache__/
 outputs/
 public/kv_data/sales_history.json
+# 電子書籍の中身（有料。公開リポジトリに入れない・scripts/ebook_put.py で置く）
+public/kv_data/books/

@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/kv_ops.php';
 require_once __DIR__ . '/kv_review.php';   // 購入者の商品の評価（発送済みの注文の確認ページから書く・2026-12-13）
+require_once __DIR__ . '/kv_ebook.php';    // 電子書籍（買った人だけが透かし付きで読む・2026-12-13）
 if (!function_exists('kv_base_url')) { require_once __DIR__ . '/kv_ui.php'; }
 
 const KV_DOCS_ORDER = ['invoice', 'delivery', 'receipt'];
@@ -281,6 +282,7 @@ function kv_page_order_view(): void
        . ((int)$o['shipping'] > 0 ? $row('送料', number_format((int)$o['shipping']) . '円') : '')
        . $row('合計（税込）', number_format((int)$o['total']) . '円', true)
        . '</div>';
+    echo kv_ebook_order_section($o, $t);   // 電子書籍の入った注文だけ（kv_ebook.php）。未入金なら「ご入金を確認したら、ここから読めます」
     echo kv_review_order_section($o, $t, $rvpost);   // 発送済みの注文だけ（kv_review.php）
     echo '<h2>請求書・納品書・領収書</h2><div class="panel">';
     if ((int)$o['cancelled'] === 1) {

@@ -86,6 +86,9 @@ function kv_route(string $path, int $page): void
     // ---- 選び方ガイド（2026-11-19） ----
     if ($path === '/guide') { kv_page_guide_index(); return; }
     if (preg_match('#^/guide/([a-z0-9-]+)$#', $path, $m)) { kv_page_guide($m[1]); return; }
+    // 電子書籍（kv_ebook.php・2026-12-13）。買った注文の t（または会員のログイン）で、読める条件を確かめてから出す
+    if (preg_match('#^/book/([a-z0-9][a-z0-9-]{0,59})$#', $path, $m)) { kv_page_ebook($m[1]); return; }
+    if (preg_match('#^/book/([a-z0-9][a-z0-9-]{0,59})/img/([^/]+)$#', $path, $m)) { kv_page_ebook_img($m[1], $m[2]); return; }
     switch ($path) {
         case '/sitemap.xml': kv_sitemap(); return;
         case '/robots.txt':  kv_robots(); return;

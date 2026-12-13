@@ -224,7 +224,8 @@ function kv_member_after_order(int $oid, array $post): void
 
 function kv_member_safe_next(string $n): string
 {
-    return in_array($n, ['cart/customer', 'member'], true) ? $n : 'member';
+    // book/<slug> は電子書籍のページ（kv_ebook.php・2026-12-13）。ログインしたら t なしで読める
+    return (in_array($n, ['cart/customer', 'member'], true) || preg_match('#^book/[a-z0-9][a-z0-9-]{0,59}$#', $n)) ? $n : 'member';
 }
 
 /** ログイン用リンクを送る。会員がいなくても、送りすぎでも、画面には同じ案内を出す（登録の有無を知られないため）。 */

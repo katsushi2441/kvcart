@@ -67,6 +67,7 @@ switch ($act) {
     case 'pimport':    kv_admin_pimport(); break;
     case 'plog':       kv_admin_plog(); break;
     case 'reviews':    kv_admin_reviews(); break;   // 商品の評価（kv_review.php・2026-12-13）
+    case 'ebooks':     kv_admin_ebooks(); break;    // 電子書籍（kv_ebook.php・2026-12-13）
     case 'makers':     kv_admin_makers(); break;
     case 'categories': kv_admin_categories(); break;
     case 'customers':  kv_admin_customers(); break;
@@ -128,7 +129,7 @@ function kv_admin_nav(string $now): void
     $groups = [
         '受注管理' => ['orders' => '受注一覧と明細', 'new' => '代理入力', 'inquiries' => 'お問い合わせ受付一覧', 'customers' => '顧客', 'members' => '会員', 'stats' => '売上'],
         '商品管理' => ['products' => '商品', 'price' => '価格の一括改定', 'pimport' => '商品CSV取り込み', 'makers' => 'メーカー',
-                       'categories' => 'カテゴリ', 'plog' => '商品の変更履歴', 'reviews' => '商品の評価'],
+                       'categories' => 'カテゴリ', 'plog' => '商品の変更履歴', 'reviews' => '商品の評価', 'ebooks' => '電子書籍'],
         '在庫管理' => ['stock' => '在庫一括設定', 'stocklog' => '在庫数変更履歴', 'restock' => '再入荷お知らせ登録一覧', 'stockset' => '在庫表示・通知設定'],
         '設定' => ['suppliers' => '仕入先', 'mail' => 'メールテンプレート設定', 'blacklist' => 'ブラックリスト設定', 'manual' => '運営マニュアル'],
     ];
