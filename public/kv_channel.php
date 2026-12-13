@@ -13,6 +13,8 @@
 declare(strict_types=1);
 
 const KV_ENT_COOKIE = 'kv_ent';
+// メールの画面・アプリ（Gmail・Yahoo!メール・Outlook）の参照元。kbibase/collectors/site_traffic.py の MAIL_HOSTS と同じ
+const KV_MAIL_HOSTS = '/^(mail\.google\.com|inbox\.google\.com|com\.google\.android\.gm|([a-z0-9-]+\.)*mail\.yahoo\.co\.jp|jp\.co\.yahoo\.android\.ymail|outlook\.(live|office|office365)\.com|com\.microsoft\.office\.outlook)$/';
 const KV_ENT_DAYS = 30;
 
 function kv_ent_hosts(): array
@@ -85,6 +87,9 @@ function kv_channel_of(?array $e): array
         if ($h !== '' && !preg_match('/(^|\.)google\./', $h) && preg_match('/search|duckduckgo|ecosia|nifty|biglobe|docomo|goo\.ne\.jp|naver|baidu|rakuten/', $h)) { return ['その他の検索', $h]; }
         return ['Google 商品の無料掲載', ''];
     }
+    // メールの画面・アプリから開いたリンク（Gmail は mail.google.com・Android の Gmail は android-app://com.google.android.gm）は
+    // 「.google.」を含むので Google 検索に数えていた（2026-12-13 注文35: 会員メールのログインリンクから来た常連が Google 検索になった）
+    if (preg_match(KV_MAIL_HOSTS, $h)) { return ['メール', $refv !== '' ? $refv : $h]; }
     if (in_array($h, $AI, true) || strpos($q, 'utm_source=chatgpt.com') !== false || strpos($q, 'utm_source=openai') !== false) { return ['AI（ChatGPT など）', $h ?: 'utm_source']; }
     if (preg_match('/(^|\.)google\./', $h)) { return ['Google 検索', '']; }
     if (strpos($h, 'yahoo') !== false) { return ['Yahoo 検索', '']; }
