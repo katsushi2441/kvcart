@@ -153,11 +153,20 @@ function kv_page_guide(string $slug): void
 /** メーカーの一覧ページ・商品ページに出す、関係するガイドへの案内。$mid: メーカーID、$pid: 商品ID（0 なら見ない）。 */
 function kv_guide_links(int $mid, int $pid = 0): string
 {
-    $hit = [];
+    $hit = []; $sameMaker = [];
     foreach (kv_guides() as $s => $d) {
+        $inM = $mid > 0 && in_array($mid, array_map('intval', (array)($d['related_makers'] ?? [])), true);
         $byP = $pid > 0 && in_array($pid, array_map('intval', (array)($d['products'] ?? [])), true);
-        $byM = $pid === 0 && in_array($mid, array_map('intval', (array)($d['related_makers'] ?? [])), true);
-        if ($byP || $byM) { $hit[$s] = $d; }
+        if ($byP || ($pid === 0 && $inM)) { $hit[$s] = $d; }
+        elseif ($pid > 0 && $inM) { $sameMaker[$s] = $d; }
+    }
+    // 商品ページで、その商品を紹介した記事が無いときは、同じメーカーの記事を3本まで案内する（2026-12-13）。
+    // ChatGPT から商品ページに来た人の大半が1ページで帰っていたため、選び方・メーカーの話の記事へ進めるようにする。
+    if (!$hit && $sameMaker) {
+        uasort($sameMaker, fn($a, $b) => strcmp((string)($b['date'] ?? $b['checked_at'] ?? ''), (string)($a['date'] ?? $a['checked_at'] ?? '')));   // 新しい順
+        $sameMaker = array_slice($sameMaker, 0, 3, true);
+        return '<p class="src">' . kv_e('このメーカーの記事') . '：' . implode('　', array_map(fn($s, $d) => '<a href="' . kv_url('guide/' . $s) . '">' . kv_e($d['title']) . '</a>',
+            array_keys($sameMaker), $sameMaker)) . '</p>';
     }
     if (!$hit) { return ''; }
     $out = '';
