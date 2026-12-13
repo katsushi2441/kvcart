@@ -888,7 +888,7 @@ function kv_page_contact(): void
     if (!empty($_GET['cart']) && $_SERVER['REQUEST_METHOD'] !== 'POST' && function_exists('kv_cart_lines')) {
         $cr = kv_cart_lines();
         if (!empty($cr['lines'])) {
-            $in['body'] = "【見積書のご依頼（カートの内容）】\n"
+            $in['body'] = "【見積書のご依頼】（カートの内容）\n"
                 . implode('', array_map(fn($l) => '・' . $l['product']['name'] . ($l['opt'] ? '（' . $l['opt'] . '）' : '')
                     . ((($m = kv_model_display($l['product']['model_number'], $l['product']['name'])) !== '') ? ' 型番 ' . $m : '')
                     . ' × ' . $l['qty'] . "\n　" . kv_site_url('product/' . (int)$l['product']['id']) . "\n", $cr['lines']))
