@@ -1324,6 +1324,8 @@ function kv_sitemap(): void
     $u[] = ['/category', '2026-11-30'];   // 分類の一覧（2026-11-30）
     if (kv_is_xdirect()) { $u[] = ['/supplier', '2026-11-16']; $u[] = ['/why-low-price', '2026-11-17']; }
     if (kv_systems()) { $u[] = ['/business-systems', '2026-11-17']; }
+    // X-Direct Kurage Mind（kmind・同じドキュメントルートの mind/）。電子書籍の紹介と招待の申し込み（2026-12-14）
+    if (kv_is_xdirect() && is_dir(__DIR__ . '/mind')) { $u[] = ['/mind/ai-kiban', '2026-12-14']; $u[] = ['/mind/invite/ai-kiban', '2026-12-14']; }
     if (kv_guides()) {
         $u[] = ['/guide', max(array_map(fn($d) => (string)($d['checked_at'] ?? '2026-11-19'), kv_guides()))];
         foreach (kv_guides() as $gs => $gd) { $u[] = ['/guide/' . $gs, (string)($gd['checked_at'] ?? '2026-11-19')]; }
