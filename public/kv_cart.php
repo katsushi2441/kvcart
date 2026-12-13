@@ -261,6 +261,10 @@ function kv_page_cart(): void
        . kv_heavy_note(array_column($r['lines'], 'product'))
        . kv_member_campaign_note($r)
        . '<p style="text-align:right"><a class="btn" href="' . kv_url('cart/customer') . '">レジに進む</a></p>'
+       // カートの内容で見積書を依頼する（2026-12-13 ユーザー指示「全部やって」。11/28 に ChatGPT から来た人が税込95万円の品をカートに入れて止まった。
+       // 会社で買う方は注文の前に見積書が要るため。12/8 の決まりどおり自動で作らず、依頼を受けて在庫と納期を確かめてから送る）
+       . '<p style="text-align:right;margin-top:6px"><a class="btn ghost" href="' . kv_url('contact') . '?cart=1&amp;quote=1" rel="nofollow">この内容で見積書を依頼する</a></p>'
+       . '<p class="src" style="text-align:right">会社のご購入で、先に見積書が必要な方へ。カートの商品と数量を書き込んだ依頼の画面が開きます。在庫と納期をメーカーに確かめて、見積書をメールでお送りします。</p>'
        . '</div></div>';
     kv_footer();
 }

@@ -884,6 +884,18 @@ function kv_page_contact(): void
     $to   = kv_shop('email');
     $sent = false; $err = ''; $in = ['name' => '', 'email' => '', 'tel' => '', 'body' => ''];
 
+    // カートの「この内容で見積書を依頼する」から来たとき（2026-12-13）、カートの商品・型番・数量・金額を本文に入れておく
+    if (!empty($_GET['cart']) && $_SERVER['REQUEST_METHOD'] !== 'POST' && function_exists('kv_cart_lines')) {
+        $cr = kv_cart_lines();
+        if (!empty($cr['lines'])) {
+            $in['body'] = "【見積書のご依頼（カートの内容）】\n"
+                . implode('', array_map(fn($l) => '・' . $l['product']['name'] . ($l['opt'] ? '（' . $l['opt'] . '）' : '')
+                    . ((($m = kv_model_display($l['product']['model_number'], $l['product']['name'])) !== '') ? ' 型番 ' . $m : '')
+                    . ' × ' . $l['qty'] . "\n　" . kv_site_url('product/' . (int)$l['product']['id']) . "\n", $cr['lines']))
+                . 'カートの税込合計: ' . number_format($cr['total']) . "円（送料を除く）\n\n"
+                . "見積書の宛名（会社名。個人の方はお名前）: \n送り先（都道府県・市区町村）: \nお支払い方法（銀行振込／クレジットカード）: \nご希望の納期: \n\n";
+        }
+    }
     // 商品ページの「この商品について問い合わせる」から来たとき、型番を本文に入れておく
     $pid = (int)($_GET['pid'] ?? 0);
     if ($pid > 0 && $_SERVER['REQUEST_METHOD'] !== 'POST') {
