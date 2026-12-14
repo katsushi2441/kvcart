@@ -23,6 +23,12 @@ function kv_cod_enabled(): bool { return (bool)(kv_cfg()['shop']['cod'] ?? false
 /** PayPal を受けるか。同上。 */
 function kv_paypal_enabled(): bool { return (bool)(kv_cfg()['shop']['paypal'] ?? false); }
 
+/**
+ * 電子書籍（X-Direct Kurage Mind）を JPYC（Polygon・x402）で受けるか。
+ * true にすると特商法表示に JPYC の支払い・引渡し・返品の文が出る（2026-12-15）。
+ */
+function kv_jpyc_ebook_enabled(): bool { return (bool)(kv_cfg()['shop']['jpyc_ebook'] ?? false); }
+
 /** 受けられる支払い方法を日本語で並べる。 */
 function kv_pay_methods(): string
 {
@@ -49,6 +55,7 @@ function kv_static_pages(): array
     $card    = kv_stripe_ready();
     $cod     = kv_cod_enabled();
     $pay     = kv_pay_methods();
+    $jpyc    = kv_jpyc_ebook_enabled();
 
     $pages = [];
 
@@ -70,13 +77,19 @@ function kv_static_pages(): array
           . 'キャンセルとさせていただきますので、ご注意ください。';
     if ($card) { $when .= '<br>・クレジットカード：ご注文時にお支払いが確定します。'; }
     if ($cod)  { $when .= '<br>・代引き：商品到着時にヤマト運輸または佐川急便のドライバーに直接お渡し下さい。'; }
+    if ($jpyc) {
+        $when .= '<br>・JPYC（電子書籍 X-Direct Kurage Mind のみ）：Polygon 上の JPYC で、ご注文時にお支払いが確定します。<br>'
+               . '　1 JPYC を1円として、税込価格と同じ額をお支払いいただきます。送金の手数料（ガス代）は当社が負担します。<br>'
+               . '　当社の注文の手順を通さずに直接送られた JPYC は、ご注文と結び付けられないため、お受けできません。';
+    }
 
     $deliv = '・在庫品に限り、決済確定日より3営業日以内に商品を出荷手配いたします。<br>'
            . '銀行振込　　　　　⇒　ご入金確認3営業日以内'
            . ($card ? '<br>クレジットカード　⇒　決済確認3営業日以内' : '')
            . ($cod ? '<br>代引き　　　　　　⇒　ご注文後3営業日以内' : '')
            . '<br><br>※在庫切れ商品については、その旨ご連絡いたします。<br>'
-           . '※繁忙期や重量物の場合など、出荷に時間がかかる場合がございます。';
+           . '※繁忙期や重量物の場合など、出荷に時間がかかる場合がございます。'
+           . ($jpyc ? '<br><br>・電子書籍：お支払いの確定後すぐに、読むためのリンクを画面とメールでお届けします。' : '');
 
     $other = '※間違いをなくすため、在庫や納期のご確認などのお問い合わせは、お電話では'
            . 'お受けしておりません。お電話でのご連絡もできません。<br>'
@@ -110,8 +123,9 @@ function kv_static_pages(): array
                 . '・FAX<br>・メール(mail)<br>'
                 . '※お電話でのご注文は受け付けておりません。</td></tr>'
             . '<tr><th>商品引渡時期</th><td>' . $deliv . '</td></tr>'
-            . '<tr><th>お支払い方法</th><td>' . kv_e(str_replace('、', ', ', $pay)) . '</td></tr>'
-            . '<tr><th>返品・交換について</th><td>' . kv_returns_html($mail) . '</td></tr>'
+            . '<tr><th>お支払い方法</th><td>' . kv_e(str_replace('、', ', ', $pay) . ($jpyc ? ', JPYC（電子書籍のみ）' : '')) . '</td></tr>'
+            . '<tr><th>返品・交換について</th><td>' . kv_returns_html($mail)
+                . ($jpyc ? '<br><br>電子書籍は、デジタルの内容のため、お支払い後の返品・返金はできません（お支払い方法を問いません）。' : '') . '</td></tr>'
             . '<tr><th>返品特約に関する重要事項</th><td>不良品以外の返品・交換は、お受けできません。</td></tr>'
             . '<tr><th>その他注意事項</th><td>' . $other . '</td></tr>'
             . '</table>',

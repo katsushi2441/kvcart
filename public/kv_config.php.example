@@ -33,6 +33,8 @@ $KV_SHOP = [
     // 受注番号（6桁の連番）の最初の番号（任意）。前の店の受注番号の続きから始めるときに入れる
     'order_no_start' => '',
     // 仕入先への発注書（任意）。担当者名と、メールの最後に付ける署名（改行は \n）
+    // 電子書籍（X-Direct Kurage Mind）を JPYC（Polygon・x402）で受けるときは true。特商法表示に支払い・引渡し・返品の文が出る
+    'jpyc_ebook' => false,
     'po_staff' => '',
     'po_signature' => '',
     // 仕入れ値を自動で引く原価表の API（任意・kdbagent 互換: POST cmd=select&table=…&where[code]=型番、ヘッダー X-KDBA-Token）
