@@ -1328,7 +1328,11 @@ function kv_sitemap(): void
     if (kv_is_xdirect()) { $u[] = ['/supplier', '2026-11-16']; $u[] = ['/why-low-price', '2026-11-17']; }
     if (kv_systems()) { $u[] = ['/business-systems', '2026-11-17']; }
     // X-Direct Kurage Mind（kmind・同じドキュメントルートの mind/）。電子書籍の紹介と招待の申し込み（2026-12-14）
-    if (kv_is_xdirect() && is_dir(__DIR__ . '/mind')) { $u[] = ['/mind/ai-kiban', '2026-12-14']; $u[] = ['/mind/invite/ai-kiban', '2026-12-14']; $u[] = ['/mind/help', '2026-12-14']; }
+    // 2026-12-15: 本の URL を手で書いていたため2冊目（sculta）が載っていなかった。mind の本の一覧から出す
+    if (kv_is_xdirect() && is_dir(__DIR__ . '/mind')) {
+        foreach (kv_mind_books() as $mb) { $u[] = ['/mind/' . $mb['slug'], $mb['lastmod']]; $u[] = ['/mind/invite/' . $mb['slug'], $mb['lastmod']]; }
+        $u[] = ['/mind/help', '2026-12-14'];
+    }
     if (kv_guides()) {
         $u[] = ['/guide', max(array_map(fn($d) => (string)($d['checked_at'] ?? '2026-11-19'), kv_guides()))];
         foreach (kv_guides() as $gs => $gd) { $u[] = ['/guide/' . $gs, (string)($gd['checked_at'] ?? '2026-11-19')]; }
@@ -1361,6 +1365,26 @@ function kv_robots(): void
        . 'Sitemap: ' . kv_origin() . "/sitemap.xml\n";
 }
 
+/** X-Direct Kurage Mind（同じドキュメントルートの mind/）で公開している本。読むだけ。mind が無い・読めないときは空 */
+function kv_mind_books(): array
+{
+    static $c = null;
+    if ($c !== null) { return $c; }
+    $c = [];
+    $f = __DIR__ . '/mind/data/mind.sqlite';
+    if (!is_file($f)) { return $c; }
+    try {
+        $db = new PDO('sqlite:' . $f, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
+        $q = $db->query("SELECT b.slug, b.title, b.subtitle, b.description, b.created_at, (SELECT MAX(v.published_at) FROM versions v WHERE v.book_slug = b.slug) AS pub
+                         FROM books b WHERE b.status = 'public' AND EXISTS (SELECT 1 FROM versions v WHERE v.book_slug = b.slug) ORDER BY b.created_at");
+        foreach ($q as $r) {
+            $c[] = ['slug' => (string)$r['slug'], 'title' => (string)$r['title'], 'subtitle' => (string)($r['subtitle'] ?? ''),
+                    'description' => (string)$r['description'], 'lastmod' => substr((string)($r['pub'] ?: $r['created_at']), 0, 10)];
+        }
+    } catch (Throwable $e) { $c = []; }
+    return $c;
+}
+
 /** llms.txt（AIの検索・回答向けの案内。2026-11-15） */
 function kv_llms(): void
 {
@@ -1383,6 +1407,9 @@ function kv_llms(): void
        . "- [お問い合わせ]($o/contact): 掲載していない商品の見積もりも受け付けます\n"
        . (kv_is_xdirect() ? "- [商材募集]($o/supplier): 工具・機械・設備のメーカー・問屋さまの商材を募集（メーカー直送で販売）\n" : '')
        . (kv_systems() ? "- [業務システム]($o/business-systems): 運営会社の業務システム（受発注・EC・グループウェアなど、オンプレミス・買い切り）。購入は Kurage App Store\n" : '') . "\n"
+       . (kv_mind_books() ? "## 電子書籍（X-Direct Kurage Mind）\n\n運営会社が書いている電子書籍。下書きの版から購入（応援）でき、購入すると MCP で Claude Code などの AI に本を読ませられる。\n\n"
+           . implode('', array_map(fn($mb) => '- [' . $mb['title'] . ($mb['subtitle'] !== '' ? '｜' . $mb['subtitle'] : '') . "]($o/mind/" . $mb['slug'] . '): ' . mb_substr(preg_replace('/\s+/u', ' ', $mb['description']), 0, 160) . "\n", kv_mind_books()))
+           . "- [ご利用案内]($o/mind/help): 応援（購入）の仕組み・EPUB・AI と一緒に読む方法\n\n" : '')
        . implode('', array_map(function ($kind) use ($o) {
              $l = array_filter(kv_guides(), fn($gd) => ($gd['kind'] ?? 'guide') === $kind);
              return $l ? '## ' . kv_guide_kind_label($kind) . "\n\n" . implode('', array_map(fn($gs, $gd) => '- [' . $gd['title'] . "]($o/guide/$gs)" . ($kind === 'guide' && !empty($gd['desc']) ? ': ' . $gd['desc'] : '') . "\n", array_keys($l), $l)) . "\n" : '';
