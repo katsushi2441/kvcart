@@ -1331,7 +1331,9 @@ function kv_sitemap(): void
     // 2026-12-15: 本の URL を手で書いていたため2冊目（sculta）が載っていなかった。mind の本の一覧から出す
     if (kv_is_xdirect() && is_dir(__DIR__ . '/mind')) {
         foreach (kv_mind_books() as $mb) { $u[] = ['/mind/' . $mb['slug'], $mb['lastmod']]; if ($mb['invite_open']) { $u[] = ['/mind/invite/' . $mb['slug'], $mb['lastmod']]; } }
-        $u[] = ['/mind/help', '2026-12-14'];
+        // 2026-12-15: 一覧のトップ（/mind/）が載っていなかった。トップとご利用案内は SEO の直し（OGP・構造化データ・FAQ）の日
+        $u[] = ['/mind/', '2026-12-15'];
+        $u[] = ['/mind/help', '2026-12-15'];
     }
     if (kv_guides()) {
         $u[] = ['/guide', max(array_map(fn($d) => (string)($d['checked_at'] ?? '2026-11-19'), kv_guides()))];
