@@ -1330,7 +1330,7 @@ function kv_sitemap(): void
     // X-Direct Kurage Mind（kmind・同じドキュメントルートの mind/）。電子書籍の紹介と招待の申し込み（2026-12-14）
     // 2026-12-15: 本の URL を手で書いていたため2冊目（sculta）が載っていなかった。mind の本の一覧から出す
     if (kv_is_xdirect() && is_dir(__DIR__ . '/mind')) {
-        foreach (kv_mind_books() as $mb) { $u[] = ['/mind/' . $mb['slug'], $mb['lastmod']]; $u[] = ['/mind/invite/' . $mb['slug'], $mb['lastmod']]; }
+        foreach (kv_mind_books() as $mb) { $u[] = ['/mind/' . $mb['slug'], $mb['lastmod']]; if ($mb['invite_open']) { $u[] = ['/mind/invite/' . $mb['slug'], $mb['lastmod']]; } }
         $u[] = ['/mind/help', '2026-12-14'];
     }
     if (kv_guides()) {
@@ -1375,11 +1375,12 @@ function kv_mind_books(): array
     if (!is_file($f)) { return $c; }
     try {
         $db = new PDO('sqlite:' . $f, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
-        $q = $db->query("SELECT b.slug, b.title, b.subtitle, b.description, b.created_at, (SELECT MAX(v.published_at) FROM versions v WHERE v.book_slug = b.slug) AS pub
+        $q = $db->query("SELECT b.*, (SELECT MAX(v.published_at) FROM versions v WHERE v.book_slug = b.slug) AS pub
                          FROM books b WHERE b.status = 'public' AND EXISTS (SELECT 1 FROM versions v WHERE v.book_slug = b.slug) ORDER BY b.created_at");
         foreach ($q as $r) {
             $c[] = ['slug' => (string)$r['slug'], 'title' => (string)$r['title'], 'subtitle' => (string)($r['subtitle'] ?? ''),
-                    'description' => (string)$r['description'], 'lastmod' => substr((string)($r['pub'] ?: $r['created_at']), 0, 10)];
+                    'description' => (string)$r['description'], 'lastmod' => substr((string)($r['pub'] ?: $r['created_at']), 0, 10),
+                    'invite_open' => (int)($r['invite_open'] ?? 1) === 1];   // 招待を閉じた本は /mind/invite/ を載せない（404 になる）
         }
     } catch (Throwable $e) { $c = []; }
     return $c;
