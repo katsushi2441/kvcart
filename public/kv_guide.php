@@ -242,7 +242,19 @@ function kv_guide_blog_css(): string
 .xbbody img{max-width:100%;height:auto;border-radius:10px}.xbbody blockquote{margin:16px 0;padding:12px 16px;background:#f8fafc;border-left:4px solid #94a3b8;color:#334155}
 .xbbody table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:14px}.xbbody th,.xbbody td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left}
 .xbbody a{color:#0a7f78;word-break:break-word}
+.xbbook{margin-top:14px;padding-top:12px;border-top:1px dashed #e2e8f0}.xbbook .k{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;color:#0a7f78;margin-bottom:8px}
+.xbbook a.bk{display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:#0f172a}.xbbook img{width:84px;height:auto;flex:none;border:1px solid #e2e8f0;border-radius:4px;box-shadow:0 3px 10px rgba(15,23,42,.15);background:#fff}
+.xbbook .bb{display:flex;flex-direction:column;gap:4px;min-width:0}.xbbook b{font-size:15px;line-height:1.45}.xbbook .bp{font-size:12.5px;line-height:1.7;color:#475569}.xbbook .bl{font-size:13px;font-weight:700;color:#b35c00}
+.xbmbook{display:none}@media(max-width:999px){.xbmbook{display:block;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;margin:6px 0 14px}.xbmbook .xbbook{margin-top:0;padding-top:0;border-top:0}.xbmbook .xbbook img{width:72px}.xbart aside .xbbook{display:none}}
 </style>';
+}
+
+/** おすすめ書籍（2026-12-16 ユーザー指示「exdirect.net/guide/ にも同じようにおすすめ書籍を載せて」。vibeblog の右の欄と同じ）。 */
+function kv_guide_book_pick(string $ref): string
+{
+    return '<div class="xbbook"><span class="k">おすすめ書籍</span><a class="bk" href="https://www.exdirect.net/mind/ai-kiban#ref=' . kv_e($ref) . '">'
+         . '<img src="https://www.exdirect.net/mind/pub/ai-kiban/cover.jpg" width="960" height="1536" alt="電子書籍『AIシステム基盤の作り方』の表紙" loading="lazy">'
+         . '<span class="bb"><b>AIシステム基盤の作り方</b><span class="bp">AIが受注・メール・会計などの業務システムを直接操作できる土台の作り方を、当社の実例で書いた電子書籍です。</span><span class="bl">本のページを見る →</span></span></a></div>';
 }
 
 /** 書いた人の欄（一覧・記事の右）。 */
@@ -252,7 +264,8 @@ function kv_guide_blog_author(): string
          . '<p>名古屋で、工具・機械・厨房機器の通販 ' . kv_e(kv_shop('name')) . ' を運営しています。メーカー・仕入先から直送する新品の正規品を、AIで運営する自社のシステムで扱っています。このブログでは、取り扱っているメーカーの話や、業務用の機械の選び方を書いています。</p>'
          . '<a class="l" href="' . kv_url('why-low-price') . '">' . kv_e(kv_shop('name')) . 'が安くできる理由<span>→</span></a>'
          . '<a class="l" href="' . kv_url('makers') . '">メーカーから商品を探す<span>→</span></a>'
-         . '<a class="l" href="' . kv_url('contact') . '">型番が分からないときは相談<span>→</span></a></div>';
+         . '<a class="l" href="' . kv_url('contact') . '">型番が分からないときは相談<span>→</span></a>'
+         . kv_guide_book_pick('guide-side-book') . '</div>';
 }
 
 /** カード1枚。 */
@@ -319,6 +332,7 @@ function kv_page_guide_blog(string $slug, array $d): void
        . ($desc !== '' ? '<div class="xbdesc">' . kv_e($desc) . '</div>' : '')
        . '<div class="xbshare"><button type="button" data-copy="' . kv_e($copy) . '" onclick="var b=this,t=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent=\'コピーしました\'},function(){var a=document.createElement(\'textarea\');a.value=t;document.body.appendChild(a);a.select();document.execCommand(\'copy\');a.remove();b.textContent=\'コピーしました\'})">タイトルとURLをコピー</button>'
        . '<a class="x" href="' . kv_e($xurl) . '" target="_blank" rel="noopener">Xで共有</a></div>'
+       . '<div class="xbmbook">' . kv_guide_book_pick('guide-side-book') . '</div>'
        . ($ans ? '<section class="xbans"><div class="k">この記事の答え</div><h2>' . kv_e((string)$ans['q']) . '</h2><p>' . kv_e((string)$ans['a']) . '</p></section>' : '')
        . '<div class="xbbody">' . (string)($d['html'] ?? '') . '</div>';
     if ($prods) {
