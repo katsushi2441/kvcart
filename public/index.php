@@ -892,6 +892,8 @@ function kv_page_product(int $id): void
     $label = $m0 !== '' ? $m0 : trim(preg_replace('/【[^】]*】/u', '', (string)$p['name']));
     // かぎかっこの中は「商品名から型番・メーカー名・JAN・【】を除いたもの」（型番を二度書かない）
     $short = preg_replace('/【[^】]*】/u', ' ', (string)$p['name']);
+    // 「遠藤工業 ENDO」「遠藤工業(ENDO)」のように、メーカー名のすぐ後ろの英字の別名もいっしょに消す（2026-12-15・「反力吸収アーム ENDO」と出ていた）
+    if (($mk['name'] ?? '') !== '') { $short = preg_replace('/' . preg_quote($mk['name'], '/') . '[\s　]*(?:[(（][A-Za-z][A-Za-z0-9 .&\-]*[)）]|[A-Z][A-Z0-9.&\-]*[\s　]*$)/u', ' ', $short); }
     foreach (array_filter([$m0, $mk['name'] ?? '', kv_jan($p)]) as $w) { $short = str_ireplace($w, ' ', $short); }
     // 「PowerTite(未来舎)」からメーカー名を消すと「PowerTite( )」が残るので、空のかっこも消す（2026-11-20）
     $short = preg_replace('/[（(][\s　]*[)）]/u', ' ', $short);
