@@ -40,7 +40,8 @@ function kv_guides(): array
     foreach (glob(KV_DATA . '/guides/*.json') ?: [] as $f) {
         $d = json_decode((string)file_get_contents($f), true);
         if (is_array($d) && !empty($d['slug']) && preg_match('/^[a-z0-9-]+$/', (string)$d['slug']) && !empty($d['title'])) {
-            $d['_mtime'] = (int)@filemtime($f);   // 同じ日の記事を、置いた時刻の新しい順に並べるため（2026-12-17）
+            // 並べる日時: published_at（置いたときの日時・2026-12-17 から）。無ければ日付の0時（2026-12-17 ユーザー「/guide/も日時順がいい」）
+            $d['_sort'] = (string)($d['published_at'] ?? '') !== '' ? (string)$d['published_at'] : ((string)($d['date'] ?? '') . 'T00:00:00+09:00');
             $g[(string)$d['slug']] = $d;
         }
     }
@@ -192,8 +193,8 @@ function kv_guide_links(int $mid, int $pid = 0): string
 function kv_guide_blogs(): array
 {
     $b = array_filter(kv_guides(), fn($d) => kv_guide_is_blog($d));
-    // 日付の新しい順。同じ日は置いた時刻の新しい順（題名の文字順にすると「AI駆動…」が先・漢字の題が最後に沈んだ。2026-12-17 ユーザー「ソートがおかしい？」）
-    uasort($b, fn($x, $y) => strcmp((string)($y['date'] ?? ''), (string)($x['date'] ?? '')) ?: (($y['_mtime'] ?? 0) <=> ($x['_mtime'] ?? 0)) ?: strcmp((string)$x['title'], (string)$y['title']));
+    // 公開日時（published_at）の新しい順（題名の文字順にすると「AI駆動…」が先・漢字の題が最後に沈んだ。2026-12-17 ユーザー「ソートがおかしい？」「日時順がいい」）
+    uasort($b, fn($x, $y) => strcmp((string)($y['_sort'] ?? ''), (string)($x['_sort'] ?? '')) ?: strcmp((string)$x['title'], (string)$y['title']));
     return $b;
 }
 
