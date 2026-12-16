@@ -89,6 +89,7 @@ function kv_route(string $path, int $page): void
     // 電子書籍（kv_ebook.php・2026-12-13）。買った注文の t（または会員のログイン）で、読める条件を確かめてから出す
     if (preg_match('#^/book/([a-z0-9][a-z0-9-]{0,59})$#', $path, $m)) { kv_page_ebook($m[1]); return; }
     if (preg_match('#^/book/([a-z0-9][a-z0-9-]{0,59})/img/([^/]+)$#', $path, $m)) { kv_page_ebook_img($m[1], $m[2]); return; }
+    if (preg_match('#^/sitemap-(\d{1,3})\.xml$#', $path, $m)) { kv_sitemap((int)$m[1]); return; }   // 分けたサイトマップ（2026-12-16）
     switch ($path) {
         case '/sitemap.xml': kv_sitemap(); return;
         case '/robots.txt':  kv_robots(); return;
@@ -1289,7 +1290,7 @@ function kv_origin(): string
  * 出すのは表示できるページだけ（取り扱い終了の410は入れない）。lastmod は商品の更新日から取り、
  * 呼ぶたびに今日の日付を打たない（毎回 now だと Google が lastmod を信用しなくなる）。
  */
-function kv_sitemap(): void
+function kv_sitemap(int $part = 0): void
 {
     $db = kv_db();
     $u = [];
@@ -1342,8 +1343,24 @@ function kv_sitemap(): void
         $u[] = ['/guide', max(array_map(fn($d) => (string)($d['checked_at'] ?? '2026-11-19'), kv_guides()))];
         foreach (kv_guides() as $gs => $gd) { $u[] = ['/guide/' . $gs, (string)($gd['checked_at'] ?? '2026-11-19')]; }
     }
-    header('Content-Type: application/xml; charset=utf-8');
+    // 1つのサイトマップは 50,000 件まで（超えた分を Google は読まない）。2026-12-16 に 51,090 件になり、
+    // 後ろの /mind/・/guide/ が読まれていなかった。多いときは /sitemap.xml を目次にして /sitemap-<n>.xml に分ける
+    $per = 25000;
     $o = kv_origin();
+    header('Content-Type: application/xml; charset=utf-8');
+    if ($part === 0 && count($u) > 45000) {
+        echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach (array_chunk($u, $per) as $i => $ch) {
+            $mod = max(array_map(fn($r) => substr((string)$r[1], 0, 10), $ch));
+            echo '<sitemap><loc>' . htmlspecialchars($o . '/sitemap-' . ($i + 1) . '.xml', ENT_XML1) . '</loc>' . ($mod !== '' ? '<lastmod>' . $mod . '</lastmod>' : '') . "</sitemap>\n";
+        }
+        echo "</sitemapindex>\n";
+        return;
+    }
+    if ($part > 0) {
+        $u = array_slice($u, ($part - 1) * $per, $per);
+        if (!$u) { http_response_code(404); header('Content-Type: text/plain; charset=utf-8'); echo "not found\n"; return; }
+    }
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
        . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
     foreach ($u as $row) {
