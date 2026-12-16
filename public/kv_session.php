@@ -42,9 +42,17 @@ function kv_session_sweep(): void
         if (strncmp($f, 'sess_', 5) !== 0) { continue; }
         $p = $dir . '/' . $f;
         $st = @stat($p);
-        if ($st && $st['size'] < 46 && $st['mtime'] < $old && $p !== $dir . '/sess_' . session_id()) {
-            if (@unlink($p)) { $n++; }
+        if (!$st || $st['mtime'] >= $old || $st['size'] > 400 || $p === $dir . '/sess_' . session_id()) { continue; }
+        // 中身が csrf・kv_seen（最近見た商品）・kv_form_time_* だけなら消す。カート・ログイン・注文は残す
+        // （12/3 に kv_seen を入れてから 70〜79 バイトのクローラーのセッションが1日5〜6万個たまり、
+        //   2026-12-07 に heteml のファイル数上限で書き込みが止まった）
+        if ($st['size'] >= 46) {
+            preg_match_all('/(?:^|[;}])([A-Za-z0-9_]+)\|/', (string)@file_get_contents($p), $m);
+            foreach ($m[1] as $k) {
+                if ($k !== 'csrf' && $k !== 'kv_seen' && strncmp($k, 'kv_form_time_', 13) !== 0) { continue 2; }
+            }
         }
+        if (@unlink($p)) { $n++; }
     }
     closedir($h);
 }
