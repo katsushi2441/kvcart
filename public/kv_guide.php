@@ -40,6 +40,7 @@ function kv_guides(): array
     foreach (glob(KV_DATA . '/guides/*.json') ?: [] as $f) {
         $d = json_decode((string)file_get_contents($f), true);
         if (is_array($d) && !empty($d['slug']) && preg_match('/^[a-z0-9-]+$/', (string)$d['slug']) && !empty($d['title'])) {
+            $d['_mtime'] = (int)@filemtime($f);   // 同じ日の記事を、置いた時刻の新しい順に並べるため（2026-12-17）
             $g[(string)$d['slug']] = $d;
         }
     }
@@ -191,7 +192,8 @@ function kv_guide_links(int $mid, int $pid = 0): string
 function kv_guide_blogs(): array
 {
     $b = array_filter(kv_guides(), fn($d) => kv_guide_is_blog($d));
-    uasort($b, fn($x, $y) => strcmp((string)($y['date'] ?? ''), (string)($x['date'] ?? '')) ?: strcmp((string)$x['title'], (string)$y['title']));
+    // 日付の新しい順。同じ日は置いた時刻の新しい順（題名の文字順にすると「AI駆動…」が先・漢字の題が最後に沈んだ。2026-12-17 ユーザー「ソートがおかしい？」）
+    uasort($b, fn($x, $y) => strcmp((string)($y['date'] ?? ''), (string)($x['date'] ?? '')) ?: (($y['_mtime'] ?? 0) <=> ($x['_mtime'] ?? 0)) ?: strcmp((string)$x['title'], (string)$y['title']));
     return $b;
 }
 
