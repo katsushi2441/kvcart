@@ -907,8 +907,9 @@ function kv_page_product(int $id): void
              . ($incl !== null ? kv_shop('name') . 'では税込' . number_format($incl) . '円（本体' . number_format((int)$p['price']) . '円）で販売しています。'
                                : '価格・納期はお問い合わせください。数量と送り先をお知らせいただければご案内します。')
              . $shipShort;
-    $desc = mb_substr($summary . $desc, 0, 160);
+    // 構造化データの説明は、要約を足す前の $desc に要約を1回だけ足す（先に $desc へ足していたので頭が2回入っていた・2026-12-17）
     $jsonld['description'] = mb_substr($summary . $desc, 0, 300);
+    $desc = mb_substr($summary . $desc, 0, 160);
     if ($cat) { $jsonld['category'] = $cat['name']; }
     // その商品についてのよくある質問（価格・納期・送料だけ）
     $pfaq = [
