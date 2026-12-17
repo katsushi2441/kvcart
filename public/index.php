@@ -1333,7 +1333,7 @@ function kv_sitemap(int $part = 0): void
     // X-Direct Kurage Mind（kmind・同じドキュメントルートの mind/）。電子書籍の紹介と招待の申し込み（2026-12-14）
     // 2026-12-15: 本の URL を手で書いていたため2冊目（sculta）が載っていなかった。mind の本の一覧から出す
     if (kv_is_xdirect() && is_dir(__DIR__ . '/mind')) {
-        foreach (kv_mind_books() as $mb) { $u[] = ['/mind/' . $mb['slug'], $mb['lastmod']]; if ($mb['invite_open']) { $u[] = ['/mind/invite/' . $mb['slug'], $mb['lastmod']]; } }
+        foreach (kv_mind_books() as $mb) { $u[] = ['/mind/' . $mb['slug'], $mb['lastmod']]; $u[] = ['/mind/' . $mb['slug'] . '/history', $mb['lastmod']]; if ($mb['invite_open']) { $u[] = ['/mind/invite/' . $mb['slug'], $mb['lastmod']]; } }
         // 2026-12-15: 一覧のトップ（/mind/）が載っていなかった。トップとご利用案内は SEO の直し（OGP・構造化データ・FAQ）の日
         $u[] = ['/mind/', '2026-12-15'];
         $u[] = ['/mind/help', '2026-12-15'];
