@@ -296,16 +296,14 @@ function kv_admin_orders(): void
     kv_footer();
 }
 
-/** 受注一覧の「商品コード・商品名」の欄。3行まで出し、残りは「ほか n点」。 */
+/** 受注一覧の「商品コード・商品名」の欄。最初の1品だけ出し、複数あれば「他 n点」（2026-12-18 ユーザー「代表して1個、他みたいに」）。 */
 function kv_admin_order_lines(array $items): string
 {
-    $out = '';
-    foreach (array_slice($items, 0, 3) as $it) {
-        $out .= '<div style="margin-bottom:3px"><span class="src" style="white-space:nowrap">' . kv_e((string)$it['model_number']) . '</span><br>'
-              . kv_e(mb_strimwidth((string)$it['name'], 0, 60, '…')) . ((int)$it['qty'] > 1 ? ' <b>×' . (int)$it['qty'] . '</b>' : '') . '</div>';
-    }
-    if (count($items) > 3) { $out .= '<div class="src">ほか ' . (count($items) - 3) . '点</div>'; }
-    return $out;
+    if (!$items) { return ''; }
+    $it = $items[0];
+    return '<span class="src" style="white-space:nowrap">' . kv_e((string)$it['model_number']) . '</span><br>'
+         . kv_e(mb_strimwidth((string)$it['name'], 0, 60, '…')) . ((int)$it['qty'] > 1 ? ' <b>×' . (int)$it['qty'] . '</b>' : '')
+         . (count($items) > 1 ? ' <span class="src">他 ' . (count($items) - 1) . '点</span>' : '');
 }
 
 /** 受注の検索（おちゃのこネットの受注検索に合わせて、合計金額・支払い方法・管理用メモ・商品名・非表示も）。 */
