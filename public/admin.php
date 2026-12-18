@@ -240,7 +240,7 @@ function kv_admin_orders(): void
        . '<button class="btn" name="op" value="mail">✉ メールを一括送信</button>'
        . (!empty($_GET['hidden_only']) ? '<button class="btn gray" name="op" value="unhide">取り出す</button>' : '<button class="btn gray" name="op" value="hide" onclick="return confirm(\'非表示にします\')">非表示にする</button>')
        . '</div><div class="scroll"><table class="t mm"><tr><th rowspan="2"><input type="checkbox" onclick="for(const c of document.querySelectorAll(\'.oid\'))c.checked=this.checked"></th>'
-       . '<th rowspan="2">受注日時</th><th rowspan="2">受注番号</th><th rowspan="2">購入者</th><th rowspan="2">合計金額</th><th rowspan="2">支払</th><th rowspan="2">詳細</th>'
+       . '<th rowspan="2">受注日時</th><th rowspan="2">受注番号</th><th rowspan="2">購入者</th><th rowspan="2">商品コード・商品名</th><th rowspan="2">合計金額</th><th rowspan="2">支払</th><th rowspan="2">詳細</th>'
        . '<th colspan="4" style="text-align:center;background:#fff1d6">メールマネジメント</th></tr><tr>';
     // 入金のあとに発送するので、受注・入金・発送・その他の順（2026-11-18 ユーザー指示。おちゃのこネットの並びからは変えた）
     $order4 = ['received' => '受注', 'paid' => '入金', 'shipped' => '発送', 'other' => 'その他'];
@@ -248,6 +248,14 @@ function kv_admin_orders(): void
     echo '</tr>';
     $cnt = kv_db()->prepare('SELECT COUNT(*) FROM orders WHERE lower(email)=lower(?) AND cancelled=0');
     $poSent = kv_po_sent_counts(array_map(fn($x) => (int)$x['id'], $r['items']));
+    // 一覧に商品コード・商品名（2026-12-18 ユーザー指示「一覧に、商品コード、商品名あるといい」）
+    $lines = [];
+    $ids = array_map(fn($x) => (int)$x['id'], $r['items']);
+    if ($ids) {
+        foreach (kv_db()->query('SELECT order_id, product_id, model_number, name, qty FROM order_items WHERE order_id IN (' . implode(',', $ids) . ') ORDER BY id') as $it) {
+            $lines[(int)$it['order_id']][] = $it;
+        }
+    }
     foreach ($r['items'] as $o) {
         $id = (int)$o['id'];
         $cnt->execute([(string)$o['email']]); $n = (int)$cnt->fetchColumn();
@@ -260,6 +268,7 @@ function kv_admin_orders(): void
            . '<td rowspan="2">' . ($n >= 2 ? '<span class="tag" style="background:#e9f7ef;color:#14632f" title="購入回数">' . $n . '回</span> ' : '')
            . (!empty($o['bl_note']) ? '<span class="tag red" title="' . kv_e($o['bl_note']) . '">ブラックリスト</span> ' : '')
            . '<a href="?a=order&id=' . $id . '">' . kv_e($o['name']) . '</a>' . ($o['company'] ? '<div class="src">' . kv_e($o['company']) . '</div>' : '') . '</td>'
+           . '<td rowspan="2" style="min-width:220px;max-width:360px">' . kv_admin_order_lines($lines[$id] ?? []) . '</td>'
            . '<td rowspan="2" style="text-align:right;white-space:nowrap">' . number_format((int)$o['total']) . '円'
            // カードの売上確定日（2026-11-19 ユーザー指示「合計金額の下に売上確定日」）
            . (($capAt = kv_capture_at($o)) !== ''
@@ -285,6 +294,18 @@ function kv_admin_orders(): void
     kv_pager($r, '?' . http_build_query(array_diff_key($_GET, ['p' => 1, 'done' => 1, 'mailed' => 1])));
     echo '</div>';
     kv_footer();
+}
+
+/** 受注一覧の「商品コード・商品名」の欄。3行まで出し、残りは「ほか n点」。 */
+function kv_admin_order_lines(array $items): string
+{
+    $out = '';
+    foreach (array_slice($items, 0, 3) as $it) {
+        $out .= '<div style="margin-bottom:3px"><span class="src" style="white-space:nowrap">' . kv_e((string)$it['model_number']) . '</span><br>'
+              . kv_e(mb_strimwidth((string)$it['name'], 0, 60, '…')) . ((int)$it['qty'] > 1 ? ' <b>×' . (int)$it['qty'] . '</b>' : '') . '</div>';
+    }
+    if (count($items) > 3) { $out .= '<div class="src">ほか ' . (count($items) - 3) . '点</div>'; }
+    return $out;
 }
 
 /** 受注の検索（おちゃのこネットの受注検索に合わせて、合計金額・支払い方法・管理用メモ・商品名・非表示も）。 */
