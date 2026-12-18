@@ -94,6 +94,12 @@ function kv_bank_guided_at(int $oid): string
     $st = kv_db()->prepare('SELECT at, body FROM order_mails WHERE order_id=? AND ok=1 ORDER BY at');
     $st->execute([$oid]);
     foreach ($st->fetchAll() as $m) { if (kv_docs_mail_has_bank((string)$m['body'])) { return (string)$m['at']; } }
+    // kvcart の外（kojima@ からのメールのやりとり）で振込先を案内した注文は、order_logs に kind=bank_guided を残す
+    // （2026-12-18 ユーザー「023812 メールでやりとりしてすでに入金待ちだよ。在庫確認中じゃない」）
+    $lg = kv_db()->prepare("SELECT at FROM order_logs WHERE order_id=? AND kind='bank_guided' ORDER BY at LIMIT 1");
+    $lg->execute([$oid]);
+    $at = $lg->fetchColumn();
+    if ($at) { return (string)$at; }
     return '';
 }
 
