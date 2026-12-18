@@ -268,7 +268,7 @@ function kv_admin_orders(): void
            . '<td rowspan="2">' . ($n >= 2 ? '<span class="tag" style="background:#e9f7ef;color:#14632f" title="購入回数">' . $n . '回</span> ' : '')
            . (!empty($o['bl_note']) ? '<span class="tag red" title="' . kv_e($o['bl_note']) . '">ブラックリスト</span> ' : '')
            . '<a href="?a=order&id=' . $id . '">' . kv_e($o['name']) . '</a>' . ($o['company'] ? '<div class="src">' . kv_e($o['company']) . '</div>' : '') . '</td>'
-           . '<td rowspan="2" style="min-width:220px;max-width:360px">' . kv_admin_order_lines($lines[$id] ?? []) . '</td>'
+           . '<td rowspan="2" style="max-width:320px">' . kv_admin_order_lines($lines[$id] ?? []) . '</td>'
            . '<td rowspan="2" style="text-align:right;white-space:nowrap">' . number_format((int)$o['total']) . '円'
            // カードの売上確定日（2026-11-19 ユーザー指示「合計金額の下に売上確定日」）
            . (($capAt = kv_capture_at($o)) !== ''
@@ -299,11 +299,16 @@ function kv_admin_orders(): void
 /** 受注一覧の「商品コード・商品名」の欄。最初の1品だけ出し、複数あれば「他 n点」（2026-12-18 ユーザー「代表して1個、他みたいに」）。 */
 function kv_admin_order_lines(array $items): string
 {
+    // 1行に収める（2026-12-18 ユーザー「１行で納めたいな」）。はみ出す分は … で切り、全体は title で見られる
     if (!$items) { return ''; }
     $it = $items[0];
-    return '<span class="src" style="white-space:nowrap">' . kv_e((string)$it['model_number']) . '</span><br>'
-         . kv_e(mb_strimwidth((string)$it['name'], 0, 60, '…')) . ((int)$it['qty'] > 1 ? ' <b>×' . (int)$it['qty'] . '</b>' : '')
-         . (count($items) > 1 ? ' <span class="src">他 ' . (count($items) - 1) . '点</span>' : '');
+    $s = (string)$it['model_number'] . ' ' . (string)$it['name'] . ((int)$it['qty'] > 1 ? ' ×' . (int)$it['qty'] : '');
+    $more = count($items) > 1 ? ' 他' . (count($items) - 1) . '点' : '';
+    // 品名だけを … で切り、「他 n点」は切らずに行の右端に残す
+    return '<div style="display:flex;gap:4px;white-space:nowrap;max-width:320px" title="' . kv_e($s . $more) . '">'
+         . '<span style="overflow:hidden;text-overflow:ellipsis"><span class="src">' . kv_e((string)$it['model_number']) . '</span> ' . kv_e((string)$it['name'])
+         . ((int)$it['qty'] > 1 ? ' <b>×' . (int)$it['qty'] . '</b>' : '') . '</span>'
+         . ($more !== '' ? '<span class="src" style="flex:none">' . kv_e(trim($more)) . '</span>' : '') . '</div>';
 }
 
 /** 受注の検索（おちゃのこネットの受注検索に合わせて、合計金額・支払い方法・管理用メモ・商品名・非表示も）。 */
