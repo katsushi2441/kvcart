@@ -267,7 +267,8 @@ function kv_admin_orders(): void
            . (!empty($poSent[$id]) ? '<div><span class="tag" style="background:#e8f0fe;color:#1a4d8f" title="発注書を送った数">発注済</span></div>' : '') . '</td>'
            . '<td rowspan="2">' . ($n >= 2 ? '<span class="tag" style="background:#e9f7ef;color:#14632f" title="購入回数">' . $n . '回</span> ' : '')
            . (!empty($o['bl_note']) ? '<span class="tag red" title="' . kv_e($o['bl_note']) . '">ブラックリスト</span> ' : '')
-           . '<a href="?a=order&id=' . $id . '">' . kv_e($o['name']) . '</a>' . ($o['company'] ? '<div class="src">' . kv_e($o['company']) . '</div>' : '')
+           // 会社名、氏名、その下に商品（2026-12-18 ユーザー指示）
+           . '<a href="?a=order&id=' . $id . '">' . ($o['company'] && $o['company'] !== $o['name'] ? kv_e($o['company']) . '　' : '') . kv_e($o['name']) . '</a>'
            // 購入者の下に商品を1行（2026-12-18 ユーザー「購入者、商品を上下に並べたら」）
            . '<div style="margin-top:3px;border-top:1px dotted #ddd;padding-top:3px">' . kv_admin_order_lines($lines[$id] ?? []) . '</div></td>'
            . '<td rowspan="2" style="text-align:right;white-space:nowrap">' . number_format((int)$o['total']) . '円'
