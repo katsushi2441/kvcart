@@ -240,7 +240,7 @@ function kv_admin_orders(): void
        . '<button class="btn" name="op" value="mail">✉ メールを一括送信</button>'
        . (!empty($_GET['hidden_only']) ? '<button class="btn gray" name="op" value="unhide">取り出す</button>' : '<button class="btn gray" name="op" value="hide" onclick="return confirm(\'非表示にします\')">非表示にする</button>')
        . '</div><div class="scroll"><table class="t mm"><tr><th rowspan="2"><input type="checkbox" onclick="for(const c of document.querySelectorAll(\'.oid\'))c.checked=this.checked"></th>'
-       . '<th rowspan="2">受注日時</th><th rowspan="2">受注番号</th><th rowspan="2">購入者</th><th rowspan="2">商品コード・商品名</th><th rowspan="2">合計金額</th><th rowspan="2">支払</th><th rowspan="2">詳細</th>'
+       . '<th rowspan="2">受注日時</th><th rowspan="2">受注番号</th><th rowspan="2">購入者・商品</th><th rowspan="2">合計金額</th><th rowspan="2">支払</th><th rowspan="2">詳細</th>'
        . '<th colspan="4" style="text-align:center;background:#fff1d6">メールマネジメント</th></tr><tr>';
     // 入金のあとに発送するので、受注・入金・発送・その他の順（2026-11-18 ユーザー指示。おちゃのこネットの並びからは変えた）
     $order4 = ['received' => '受注', 'paid' => '入金', 'shipped' => '発送', 'other' => 'その他'];
@@ -267,8 +267,9 @@ function kv_admin_orders(): void
            . (!empty($poSent[$id]) ? '<div><span class="tag" style="background:#e8f0fe;color:#1a4d8f" title="発注書を送った数">発注済</span></div>' : '') . '</td>'
            . '<td rowspan="2">' . ($n >= 2 ? '<span class="tag" style="background:#e9f7ef;color:#14632f" title="購入回数">' . $n . '回</span> ' : '')
            . (!empty($o['bl_note']) ? '<span class="tag red" title="' . kv_e($o['bl_note']) . '">ブラックリスト</span> ' : '')
-           . '<a href="?a=order&id=' . $id . '">' . kv_e($o['name']) . '</a>' . ($o['company'] ? '<div class="src">' . kv_e($o['company']) . '</div>' : '') . '</td>'
-           . '<td rowspan="2" style="max-width:320px">' . kv_admin_order_lines($lines[$id] ?? []) . '</td>'
+           . '<a href="?a=order&id=' . $id . '">' . kv_e($o['name']) . '</a>' . ($o['company'] ? '<div class="src">' . kv_e($o['company']) . '</div>' : '')
+           // 購入者の下に商品を1行（2026-12-18 ユーザー「購入者、商品を上下に並べたら」）
+           . '<div style="margin-top:3px;border-top:1px dotted #ddd;padding-top:3px">' . kv_admin_order_lines($lines[$id] ?? []) . '</div></td>'
            . '<td rowspan="2" style="text-align:right;white-space:nowrap">' . number_format((int)$o['total']) . '円'
            // カードの売上確定日（2026-11-19 ユーザー指示「合計金額の下に売上確定日」）
            . (($capAt = kv_capture_at($o)) !== ''
