@@ -1403,7 +1403,7 @@ function kv_mind_books(): array
                          FROM books b WHERE b.status = 'public' AND EXISTS (SELECT 1 FROM versions v WHERE v.book_slug = b.slug) ORDER BY b.created_at");
         foreach ($q as $r) {
             $c[] = ['slug' => (string)$r['slug'], 'title' => (string)$r['title'], 'subtitle' => (string)($r['subtitle'] ?? ''),
-                    'description' => (string)$r['description'], 'lastmod' => substr((string)($r['pub'] ?: $r['created_at']), 0, 10),
+                    'description' => (string)$r['description'], 'lastmod' => min(date('Y-m-d'), substr((string)($r['pub'] ?: $r['created_at']), 0, 10)),   // 2026-12-20: 版の公開日が 9999-12-31 の本（mind-vision）でサイトマップの日付が 9999 になっていた。未来の日付は今日に抑える
                     'invite_open' => (int)($r['invite_open'] ?? 1) === 1];   // 招待を閉じた本は /mind/invite/ を載せない（404 になる）
         }
     } catch (Throwable $e) { $c = []; }
