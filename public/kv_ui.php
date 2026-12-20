@@ -376,7 +376,7 @@ function kv_mind_strip(): string
     return '<div class="mindbar"><div class="inner">'
          . '<a class="cv" href="' . $u . '"><img src="' . kv_e(kv_url('mind/pub/mind-vision/cover.jpg')) . '" width="54" height="76" alt="電子書籍『' . kv_e($vision['title']) . '』の表紙"></a>'
          . '<div class="tx"><b class="lb">電子書籍</b> '
-         . '<span><a href="' . kv_e(kv_url('mind/')) . '#ref=xdirect-header"><b>X-Direct Kurage Mind</b></a>：エクスブリッジが経営者の思い（Mind）を電子書籍にして届けるストア。下書きの版から応援価格で購入でき、どの本も AI が読めます（いま ' . count($books) . ' 冊）。</span>'
+         . '<span><a href="' . kv_e(kv_url('mind/')) . '#ref=xdirect-header"><b>X-Direct Kurage Mind</b></a>：AI が本を読みながら、システム導入の手順の解説から実行まで一緒に進める電子書籍（いま ' . count($books) . ' 冊）。</span>'   // 2026-12-20 ユーザー指示「読む側のメリットを簡潔に」
          . '<span class="bk">ビジョンの本 <a href="' . $u . '">『' . kv_e($vision['title']) . '』</a></span></div>'
          . '<a class="go" href="' . $u . '">この本を見る</a>'
          . '</div></div>';
