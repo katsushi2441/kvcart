@@ -141,28 +141,6 @@ function kv_route(string $path, int $page): void
     kv_footer();
 }
 
-/** トップの上の方に出す X-Direct Kurage Mind の紹介と、ビジョンの本（mind-vision）の表紙つきの案内。mind が無ければ何も出さない（2026-12-20） */
-function kv_mind_home_html(): string
-{
-    if (!kv_is_xdirect()) { return ''; }
-    $vision = null;
-    foreach (kv_mind_books() as $mb) { if ($mb['slug'] === 'mind-vision') { $vision = $mb; } }
-    if (!$vision) { return ''; }
-    $n = count(kv_mind_books());
-    return '<section aria-labelledby="kurage-mind" style="margin:16px 0 24px;padding:18px;border:1px solid #cfe8e3;border-radius:14px;background:#f2fbf9">'
-       . '<h2 id="kurage-mind" style="margin:0 0 8px;font-size:20px;line-height:1.45">電子書籍の X-Direct Kurage Mind</h2>'
-       . '<p style="margin:0 0 14px;line-height:1.8;color:#33424a">X-Direct を運営するエクスブリッジが、経営者の思い（Mind）を電子書籍にして届けるストアです。下書きの版から応援価格で購入でき、完全版や改訂版も追加の料金なしで読めます。どの本も AI が読めるので、Claude Code などに読ませると、本に書いた手順を AI が一緒に進めます。いま ' . $n . ' 冊を公開しています。</p>'
-       . '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;background:#fff;border:1px solid #e3e9ec;border-radius:12px;padding:14px">'
-       . '<a href="' . kv_e(kv_url('mind/mind-vision')) . '#ref=xdirect-top" style="flex:0 0 auto"><img src="' . kv_e(kv_url('mind/pub/mind-vision/cover.jpg')) . '" alt="電子書籍『' . kv_e($vision['title']) . '』の表紙" width="140" style="width:140px;height:auto;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:block" loading="lazy"></a>'
-       . '<div style="flex:1 1 240px;min-width:0">'
-       . '<p style="margin:0 0 4px;font-size:13px;color:#52636b">Mind が目指すこと</p>'
-       . '<p style="margin:0 0 8px;font-weight:700;font-size:17px;line-height:1.55"><a href="' . kv_e(kv_url('mind/mind-vision')) . '#ref=xdirect-top">' . kv_e($vision['title']) . '</a></p>'
-       . '<p style="margin:0 0 12px;line-height:1.75;font-size:14px;color:#33424a">' . kv_e(mb_substr(preg_replace('/\s+/u', ' ', $vision['description']), 0, 120)) . '…</p>'
-       . '<p style="margin:0;display:flex;flex-wrap:wrap;gap:8px"><a class="btn" href="' . kv_e(kv_url('mind/mind-vision')) . '#ref=xdirect-top">この本を見る</a>'
-       . '<a class="btn" style="background:#fff;color:#0f766e;border:1px solid #0f766e" href="' . kv_e(kv_url('mind/')) . '#ref=xdirect-top">本の一覧へ</a></p>'
-       . '</div></div></section>';
-}
-
 /** トップのお知らせ欄。kv_data/news.json が無ければ何も出さない。 */
 function kv_news_html(): string
 {
@@ -200,8 +178,6 @@ function kv_page_top(): void
                  'potentialAction' => ['@type' => 'SearchAction', 'target' => kv_base_url() . '/search?q={q}', 'query-input' => 'required name=q']],
             ] + (kv_common_faq_ld() ? [2 => ['@type' => 'FAQPage', 'mainEntity' => kv_common_faq_ld()]] : [])]]);
     echo '<div class="wrap">';
-    // X-Direct Kurage Mind の紹介と、ビジョンの本（mind-vision）を表紙つきで。いちばん上（2026-12-20 ユーザー指示「トップページの上の方に」）
-    echo kv_mind_home_html();
     kv_recommendations_home();
     // おちゃのこネットから自社システムへ移したことを、トップで一番目立たせる（2026-11-15 依頼）。
     // X-Direct（exdirect.net）だけのお知らせ。配布版を使う店には出さない
@@ -1413,26 +1389,6 @@ function kv_robots(): void
        . 'Sitemap: ' . kv_origin() . "/sitemap.xml\n";
 }
 
-/** X-Direct Kurage Mind（同じドキュメントルートの mind/）で公開している本。読むだけ。mind が無い・読めないときは空 */
-function kv_mind_books(): array
-{
-    static $c = null;
-    if ($c !== null) { return $c; }
-    $c = [];
-    $f = __DIR__ . '/mind/data/mind.sqlite';
-    if (!is_file($f)) { return $c; }
-    try {
-        $db = new PDO('sqlite:' . $f, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY]);
-        $q = $db->query("SELECT b.*, (SELECT MAX(v.published_at) FROM versions v WHERE v.book_slug = b.slug) AS pub
-                         FROM books b WHERE b.status = 'public' AND EXISTS (SELECT 1 FROM versions v WHERE v.book_slug = b.slug) ORDER BY b.created_at");
-        foreach ($q as $r) {
-            $c[] = ['slug' => (string)$r['slug'], 'title' => (string)$r['title'], 'subtitle' => (string)($r['subtitle'] ?? ''),
-                    'description' => (string)$r['description'], 'lastmod' => min(date('Y-m-d'), substr((string)($r['pub'] ?: $r['created_at']), 0, 10)),   // 2026-12-20: 版の公開日が 9999-12-31 の本（mind-vision）でサイトマップの日付が 9999 になっていた。未来の日付は今日に抑える
-                    'invite_open' => (int)($r['invite_open'] ?? 1) === 1];   // 招待を閉じた本は /mind/invite/ を載せない（404 になる）
-        }
-    } catch (Throwable $e) { $c = []; }
-    return $c;
-}
 
 /** llms.txt（AIの検索・回答向けの案内。2026-11-15） */
 function kv_llms(): void
