@@ -200,6 +200,8 @@ function kv_page_top(): void
                  'potentialAction' => ['@type' => 'SearchAction', 'target' => kv_base_url() . '/search?q={q}', 'query-input' => 'required name=q']],
             ] + (kv_common_faq_ld() ? [2 => ['@type' => 'FAQPage', 'mainEntity' => kv_common_faq_ld()]] : [])]]);
     echo '<div class="wrap">';
+    // X-Direct Kurage Mind の紹介と、ビジョンの本（mind-vision）を表紙つきで。いちばん上（2026-12-20 ユーザー指示「トップページの上の方に」）
+    echo kv_mind_home_html();
     kv_recommendations_home();
     // おちゃのこネットから自社システムへ移したことを、トップで一番目立たせる（2026-11-15 依頼）。
     // X-Direct（exdirect.net）だけのお知らせ。配布版を使う店には出さない
@@ -208,8 +210,6 @@ function kv_page_top(): void
     $ph = static fn(array $a): string => implode('', array_map(static fn($t) => '<span class="ph">' . $t . '</span>', $a));
     // 移行のお知らせ（題名・説明・3つの枠・旧店舗の案内）はすべて外した（2026-12-08 ユーザー指示）。トップの h1 は「買う理由」の見出し
     echo ''
-       // X-Direct Kurage Mind の紹介と、ビジョンの本（mind-vision）を表紙つきで（2026-12-20 ユーザー指示「トップページの上の方に」）
-       . kv_mind_home_html()
        // X-Direct で買う理由（2026-12-01 ユーザー指示「AI がいちばん読むページを整える」）
        . kv_whyshop_html()
        // お知らせ欄（2026-11-30 ユーザー指示「お知らせ欄つくって」）。中身は kv_data/news.json = [{"date":"2026-11-30","title":"…","body":"…","url":"…"}]（新しい順に5件）
