@@ -22,10 +22,11 @@ function kv_abs(string $u): string
     return kv_base_url() . '/' . ltrim($u, '/');
 }
 
-/** 代引きはすべて不可（2026-11-15 ユーザー確認）。おちゃのこ時代の説明に残る【代引可】を【代引不可】として出す。 */
+/** 代引きはやっていない（2026-11-15 ユーザー確認）。おちゃのこ時代の説明に残る【代引可】【代引不可】は出さない
+ *  （2026-12-20 ユーザー指示「【代引可】って書いてあるのは全部消したい」。DB の説明からも消した。取り込み直しで戻っても出ないように表示でも消す） */
 function kv_clean_desc(string $html): string
 {
-    return str_replace('【代引可】', '【代引不可】', $html);
+    return str_replace(['【代引可】', '【代引不可】'], '', $html);
 }
 
 function kv_head(string $title, string $desc = '', string $path = '/', array $extra = []): void
