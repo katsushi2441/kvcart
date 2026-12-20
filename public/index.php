@@ -141,6 +141,28 @@ function kv_route(string $path, int $page): void
     kv_footer();
 }
 
+/** トップの上の方に出す X-Direct Kurage Mind の紹介と、ビジョンの本（mind-vision）の表紙つきの案内。mind が無ければ何も出さない（2026-12-20） */
+function kv_mind_home_html(): string
+{
+    if (!kv_is_xdirect()) { return ''; }
+    $vision = null;
+    foreach (kv_mind_books() as $mb) { if ($mb['slug'] === 'mind-vision') { $vision = $mb; } }
+    if (!$vision) { return ''; }
+    $n = count(kv_mind_books());
+    return '<section aria-labelledby="kurage-mind" style="margin:16px 0 24px;padding:18px;border:1px solid #cfe8e3;border-radius:14px;background:#f2fbf9">'
+       . '<h2 id="kurage-mind" style="margin:0 0 8px;font-size:20px;line-height:1.45">電子書籍の X-Direct Kurage Mind</h2>'
+       . '<p style="margin:0 0 14px;line-height:1.8;color:#33424a">X-Direct を運営するエクスブリッジが、経営者の思い（Mind）を電子書籍にして届けるストアです。下書きの版から応援価格で購入でき、完全版や改訂版も追加の料金なしで読めます。どの本も AI が読めるので、Claude Code などに読ませると、本に書いた手順を AI が一緒に進めます。いま ' . $n . ' 冊を公開しています。</p>'
+       . '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;background:#fff;border:1px solid #e3e9ec;border-radius:12px;padding:14px">'
+       . '<a href="' . kv_e(kv_url('mind/mind-vision')) . '#ref=xdirect-top" style="flex:0 0 auto"><img src="' . kv_e(kv_url('mind/pub/mind-vision/cover.jpg')) . '" alt="電子書籍『' . kv_e($vision['title']) . '』の表紙" width="140" style="width:140px;height:auto;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:block" loading="lazy"></a>'
+       . '<div style="flex:1 1 240px;min-width:0">'
+       . '<p style="margin:0 0 4px;font-size:13px;color:#52636b">Mind が目指すこと</p>'
+       . '<p style="margin:0 0 8px;font-weight:700;font-size:17px;line-height:1.55"><a href="' . kv_e(kv_url('mind/mind-vision')) . '#ref=xdirect-top">' . kv_e($vision['title']) . '</a></p>'
+       . '<p style="margin:0 0 12px;line-height:1.75;font-size:14px;color:#33424a">' . kv_e(mb_substr(preg_replace('/\s+/u', ' ', $vision['description']), 0, 120)) . '…</p>'
+       . '<p style="margin:0;display:flex;flex-wrap:wrap;gap:8px"><a class="btn" href="' . kv_e(kv_url('mind/mind-vision')) . '#ref=xdirect-top">この本を見る</a>'
+       . '<a class="btn" style="background:#fff;color:#0f766e;border:1px solid #0f766e" href="' . kv_e(kv_url('mind/')) . '#ref=xdirect-top">本の一覧へ</a></p>'
+       . '</div></div></section>';
+}
+
 /** トップのお知らせ欄。kv_data/news.json が無ければ何も出さない。 */
 function kv_news_html(): string
 {
@@ -186,6 +208,8 @@ function kv_page_top(): void
     $ph = static fn(array $a): string => implode('', array_map(static fn($t) => '<span class="ph">' . $t . '</span>', $a));
     // 移行のお知らせ（題名・説明・3つの枠・旧店舗の案内）はすべて外した（2026-12-08 ユーザー指示）。トップの h1 は「買う理由」の見出し
     echo ''
+       // X-Direct Kurage Mind の紹介と、ビジョンの本（mind-vision）を表紙つきで（2026-12-20 ユーザー指示「トップページの上の方に」）
+       . kv_mind_home_html()
        // X-Direct で買う理由（2026-12-01 ユーザー指示「AI がいちばん読むページを整える」）
        . kv_whyshop_html()
        // お知らせ欄（2026-11-30 ユーザー指示「お知らせ欄つくって」）。中身は kv_data/news.json = [{"date":"2026-11-30","title":"…","body":"…","url":"…"}]（新しい順に5件）
