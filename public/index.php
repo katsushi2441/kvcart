@@ -27,6 +27,7 @@ require __DIR__ . '/kv_stripe.php';
 require __DIR__ . '/kv_pages.php';
 require __DIR__ . '/kv_feed.php';   // Google ショッピングの商品フィード
 require __DIR__ . '/kv_guide.php';  // 選び方ガイド（/guide・2026-11-19）
+require __DIR__ . '/kv_hinmei_page.php';  // 品名ページ（/hinmei/<番号>・2026-12-21）
 require_once __DIR__ . '/kv_channel.php'; // 注文の経路（入口をクッキーに覚える・2026-12-04）
 
 // **セッションは出力より前に始める。** kv_head() を呼んだ後に session_start() すると
@@ -86,6 +87,9 @@ function kv_route(string $path, int $page): void
     // ---- 選び方ガイド（2026-11-19） ----
     if ($path === '/guide') { kv_page_guide_index(); return; }
     if (preg_match('#^/guide/([a-z0-9-]+)$#', $path, $m)) { kv_page_guide($m[1]); return; }
+    // ---- 品名ページ（品名でメーカーをまたいで並べる・2026-12-21）。一覧の正規の住所は /hinmei/ ----
+    if ($path === '/hinmei') { kv_page_hinmei_list(); return; }
+    if (preg_match('#^/hinmei/(\d+)$#', $path, $m)) { kv_page_hinmei((int)$m[1], $page); return; }
     // 電子書籍（kv_ebook.php・2026-12-13）。買った注文の t（または会員のログイン）で、読める条件を確かめてから出す
     if (preg_match('#^/book/([a-z0-9][a-z0-9-]{0,59})$#', $path, $m)) { kv_page_ebook($m[1]); return; }
     if (preg_match('#^/book/([a-z0-9][a-z0-9-]{0,59})/img/([^/]+)$#', $path, $m)) { kv_page_ebook_img($m[1], $m[2]); return; }
@@ -797,6 +801,12 @@ function kv_page_category(int $id, int $page): void
             }
             echo '</div>';
         }
+        // この分類がいちばん多い品名のページへ（2026-12-21）
+        if ($hm = kv_hinmei_for_category($id)) {
+            echo '<h2>' . kv_e($name) . 'を品名から探す</h2><div class="makers">';
+            foreach ($hm as $hid => $hh) { echo '<a href="' . kv_hinmei_url((int)$hid) . '">' . kv_e($hh['name']) . ' <span class="src">' . number_format($hh['n']) . '</span></a>'; }
+            echo '<a href="' . kv_url('hinmei/') . '">品名の一覧</a></div>';
+        }
         echo '<h2>' . kv_e($name) . 'の全商品</h2>';
     }
     echo '<p class="src">' . number_format($r['total']) . '点' . ($page > 1 ? '（' . $page . 'ページ目）' : '') . '</p><div class="grid">';
@@ -1346,6 +1356,9 @@ function kv_sitemap(int $part = 0): void
         foreach (kv_guides() as $gs => $gd) { $u[] = ['/guide/' . $gs, (string)($gd['checked_at'] ?? '2026-11-19')]; }
     }
     // 1つのサイトマップは 50,000 件まで（超えた分を Google は読まない）。2026-12-16 に 51,090 件になり、
+    // 品名ページ（3点以上の品名だけ・2026-12-21）。lastmod は作った日より前にしない
+    $u[] = ['/hinmei/', '2026-12-21'];
+    foreach (kv_hinmei_visible() as $hid => $hh) { $u[] = ['/hinmei/' . $hid, max((string)$hh['a']['upd'], '2026-12-21')]; }
     // 後ろの /mind/・/guide/ が読まれていなかった。多いときは /sitemap.xml を目次にして /sitemap-<n>.xml に分ける
     $per = 25000;
     $o = kv_origin();
