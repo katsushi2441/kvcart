@@ -1021,22 +1021,21 @@ function kv_page_product(int $id): void
     // 全商品：直送なので欠品で遅れることがある・カードは注文時は仮売上、在庫確認後に確定（2026-11-19 ユーザー指示）
     // 2026-12-08 ユーザー指示: カートのボタンの上にあると買う前に不安になるので、ボタンの下に出す（文は同じ）
     $after_cart = '';
-    if ($incl !== null && !kv_inquiry_only($p) && function_exists('kv_stripe_ready') && kv_stripe_ready()) {
+    if ($incl !== null && !kv_inquiry_only($p) && kv_stock_orderable($p) && function_exists('kv_stripe_ready') && kv_stripe_ready()) {
         $after_cart = '<p class="src" style="margin-top:12px">メーカーの欠品などで納期が長くかかる場合は、ご注文のあと納期をメールでお知らせし、ご了承をいただいてから手配します。ご了承いただけない場合はキャンセルできます（カードは仮売上を取り消すので、ご請求はありません）。クレジットカードは、ご注文の時点ではお支払い枠を確保する仮売上とし、在庫と納期を確かめて商品を手配してから売上を確定します。</p>';
     }
     if ($incl !== null && !kv_inquiry_only($p) && !kv_stock_orderable($p)) {
-        // 在庫切れで注文を受け付けない設定のとき。カートの代わりに再入荷お知らせ（おちゃのこネットと同じ）
+        // 在庫0（注文は受けない・2026-12-21）。カートの代わりに「在庫・納期を問い合わせる」をいちばん上に出す
         echo '<div class="note"><b>' . kv_e(kv_stock_settings()['text_soldout']) . '</b></div>';
+        if (kv_is_xdirect()) {
+            echo '<p><a class="btn" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '&amp;quote=1" rel="nofollow">在庫・納期を問い合わせる</a></p>';
+        }
         if (kv_restock_enabled($p)) {
             echo !empty($_GET['restock']) ? '<div class="note">再入荷お知らせに登録しました。入荷したらメールでお知らせします。</div>'
                : '<form method="post" action="' . kv_url('restock') . '" class="panel"><b>再入荷お知らせ</b><p class="src">' . kv_e(kv_stock_settings()['restock_note']) . '</p>'
                  . '<input type="hidden" name="csrf" value="' . kv_e(kv_csrf()) . '"><input type="hidden" name="pid" value="' . (int)$p['id'] . '">' . kv_form_guard_issue('restock')
                  . '<input type="email" name="email" required placeholder="メールアドレス" style="padding:8px;border:2px solid #cfdae4;border-radius:8px;max-width:280px;width:100%"> '
                  . '<button class="btn" type="submit">登録する</button></form>';
-        }
-        // 在庫切れの品も、在庫と納期の問い合わせは受ける（2026-12-08。検索から人が来ている上位に在庫切れの品が7つあり、受け皿が無かった）
-        if (kv_is_xdirect()) {
-            echo '<p><a class="btn ghost" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '&amp;quote=1" rel="nofollow">在庫・納期を問い合わせる</a></p>';
         }
     } elseif ($incl !== null && kv_inquiry_only($p)) {
         // 問い合わせ扱い。価格は出し、カートの代わりにお問い合わせ（2026-11-16）。

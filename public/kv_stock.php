@@ -41,7 +41,7 @@ function kv_stock_defaults(): array
         'text_in' => '在庫あり',
         'text_unlimited' => '在庫あり／お取り寄せ',
         'low_line' => 3, 'text_low' => '在庫わずか',
-        'text_soldout' => 'SOLD OUT',
+        'text_soldout' => '在庫・納期はお問い合わせください',
         'notify' => 1, 'notify_email' => '',   // 在庫わずか・在庫切れをメールで知らせる（空なら店のアドレス）
         'restock' => 1,               // 再入荷お知らせを使う（注文を受け付けない在庫切れの商品で出す）
         'restock_note' => '入荷したら、ご登録のメールアドレスにお知らせします。',
