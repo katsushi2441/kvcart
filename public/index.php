@@ -532,7 +532,7 @@ function kv_page_group(int $id, int $page): void
     $path = '/product-group/' . $id . ($page > 1 ? '?p=' . $page : '');
     $faq = [
         [$name . 'の商品はどこで買えますか？', $shop . '（' . kv_origin() . '）で' . $name . 'の商品を' . number_format($r['total']) . '点取り扱っています。'
-            . ($allAsk ? '在庫・納期は商品ページの「在庫・納期を問い合わせる」からお問い合わせください。' : '商品ページからご注文いただけます。')],
+            . ($allAsk ? '価格・在庫・納期は商品ページの問い合わせボタンからお問い合わせください。' : '商品ページからご注文いただけます。')],
         ['送料はかかりますか？', kv_shop('ship_note')],
         ['納期はどのくらいですか？', 'ご注文・お問い合わせのあと、メーカー・仕入先に在庫と納期を確認してメールでご連絡します。'],
         ['Amazon・楽天・Yahoo!ショッピングより安くできるのはなぜですか？', kv_low_price_reason()],
@@ -643,7 +643,7 @@ function kv_page_group_category(int $id, int $cid, int $page): void
     $path = '/' . $base . ($page > 1 ? '?p=' . $page : '');
     $faq = [
         [$name . 'の' . $cname . 'はどこで買えますか？', $shop . '（' . kv_origin() . '）で' . $name . 'の' . $cname . 'を' . number_format($r['total']) . '点取り扱っています。'
-            . ($allAsk ? '在庫・納期は商品ページの「在庫・納期を問い合わせる」からお問い合わせください。' : '商品ページからご注文いただけます。')],
+            . ($allAsk ? '価格・在庫・納期は商品ページの問い合わせボタンからお問い合わせください。' : '商品ページからご注文いただけます。')],
         ['送料はかかりますか？', kv_shop('ship_note')],
         ['納期はどのくらいですか？', 'ご注文・お問い合わせのあと、メーカー・仕入先に在庫と納期を確認してメールでご連絡します。'],
         ['掲載されていない' . $name . 'の' . $cname . 'も買えますか？', '掲載していない型番も、お問い合わせいただければお見積もりします。'],
@@ -1002,7 +1002,7 @@ function kv_page_product(int $id): void
             ? 'この1年で <b>' . (int)$or['y1'] . '回</b> ご注文いただいています' . ($or['last'] !== '' ? '（最近のご注文 ' . (int)substr($or['last'], 5, 2) . '月' . (int)substr($or['last'], 8, 2) . '日）' : '')
             : 'これまでに <b>' . (int)$or['y5'] . '回</b> ご注文いただいています') . '</p>';
     }
-    if (($sl = !kv_orderable($p) ? '在庫・納期はお問い合わせください' : (kv_product_text($p, 'stock') ?: kv_stock_label($p))) !== '') {
+    if (($sl = !kv_orderable($p) ? kv_ask_what($p) . 'はお問い合わせください' : (kv_product_text($p, 'stock') ?: kv_stock_label($p))) !== '') {
         echo '<p class="src"' . (kv_stock_state($p) === 'low' ? ' style="color:#b45309;font-weight:700"' : '') . '>' . kv_e($sl) . '</p>';
     }
     // お届けの目安（2026-12-08 ユーザー指示）。ご利用案内・特商法表示の「在庫品は決済確定日より3営業日以内に出荷手配」と同じ内容＋発送の実績
@@ -1027,7 +1027,7 @@ function kv_page_product(int $id): void
     if (!kv_orderable($p)) {
         // カートで買えない品（在庫0・お問い合わせ品・価格なし）は、どれも同じ。カートの代わりに「在庫・納期を問い合わせる」（2026-12-21）
         if (!$preview) {
-            echo '<p><a class="btn" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '&amp;quote=1" rel="nofollow">在庫・納期を問い合わせる</a></p>';
+            echo '<p><a class="btn" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '&amp;quote=1" rel="nofollow">' . kv_ask_what($p) . 'を問い合わせる</a></p>';
         }
     } else {
         // オプション（おちゃのこネットの「オプション」と同じ。選ばないとカートに入らない）

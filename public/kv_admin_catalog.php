@@ -383,7 +383,7 @@ function kv_admin_product(): void
        . '<tr><th>在庫</th><td><label><input type="checkbox" name="stock_unlimited" value="1"' . $chk('stock_unlimited') . '> 在庫数を管理しない（メーカー直送品はこちら）</label><br>'
        . '在庫数 <input class="in" name="stock" value="' . $num('stock') . '" inputmode="numeric" style="max-width:120px"></td></tr>'
        . '<tr><th>状態</th><td><label><input type="checkbox" name="hidden" value="1"' . $chk('hidden') . '> 非表示（店に出さない）</label><br>'
-       . '<label><input type="checkbox" name="price_unspecified" value="1"' . $chk('price_unspecified') . '> お問い合わせ品（カートで買えず「価格・納期を問い合わせる」にする）</label><br>'
+       . '<label><input type="checkbox" name="price_unspecified" value="1"' . $chk('price_unspecified') . '> お問い合わせ品（価格が決まっていない品。カートで買えず「価格・在庫・納期を問い合わせる」にする）</label><br>'
        . '<label><input type="checkbox" name="tax_reduce" value="1"' . $chk('tax_reduce') . '> 軽減税率（8%）</label></td></tr>'
        . '<tr><th>公開前の確認用パスワード</th><td>' . ($id && kv_preview_has($id) ? '<span class="tag gr">設定済み</span> <label class="src"><input type="checkbox" name="preview_clear" value="1"> 外す</label><br>' : '')
        . '<input class="in" type="text" name="preview_pw" value="" autocomplete="off" style="max-width:220px" placeholder="' . ($id && kv_preview_has($id) ? '変えるときだけ入れる' : '') . '">'

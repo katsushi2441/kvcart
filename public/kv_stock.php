@@ -95,6 +95,15 @@ function kv_orderable(array $p): bool
     return kv_price_incl($p) !== null && !kv_inquiry_only($p) && kv_stock_orderable($p);
 }
 
+/**
+ * カートで買えない品で、何を問い合わせてもらうか（全商品共通・2026-12-21 ユーザー指示「価格未設定なら、価格も問い合わせるだろ」）。
+ * 価格が決まっていない品（価格なし・お問い合わせ品 price_unspecified=1）は「価格・在庫・納期」、価格が決まっている品は「在庫・納期」。
+ */
+function kv_ask_what(array $p): string
+{
+    return (kv_price_incl($p) === null || (int)($p['price_unspecified'] ?? 0) === 1) ? '価格・在庫・納期' : '在庫・納期';
+}
+
 /** 状態: unlimited / in / low / out。 */
 function kv_stock_state(array $p): string
 {
