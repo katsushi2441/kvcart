@@ -104,6 +104,28 @@ function kv_hinmei_for_category(int $cid): array
 
 function kv_hinmei_url(int $id): string { return kv_url('hinmei/' . $id); }
 
+/** 品名ごとの点数を数えた日（hinmei_cache.json を作った日・Y-m-d）。 */
+function kv_hinmei_counted_at(): string
+{
+    $t = @filemtime(KV_DATA . '/hinmei_cache.json');
+    return date('Y-m-d', $t ?: time());
+}
+
+/** 2026-12-21 → 2026年12月21日 */
+function kv_hinmei_ymd(string $d): string
+{
+    return preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $d, $m) ? $m[1] . '年' . (int)$m[2] . '月' . (int)$m[3] . '日' : $d;
+}
+
+/** 見出しの下に出す「数え方・数えた日・件数」の1行（品名ページと一覧で共通）。 */
+function kv_hinmei_meta_line(string $what, string $counted, string $upd = ''): string
+{
+    return '<p class="src">出典：' . kv_e(kv_shop('name')) . 'に表示中の商品（メーカー・仕入先の価格表から登録）のうち、商品名に品名を含むものを数えています。'
+        . '集計日：<time datetime="' . kv_e($counted) . '">' . kv_e(kv_hinmei_ymd($counted)) . '</time>'
+        . ($upd !== '' ? '／掲載商品の最終更新日：<time datetime="' . kv_e(substr($upd, 0, 10)) . '">' . kv_e(kv_hinmei_ymd($upd)) . '</time>' : '')
+        . '／' . kv_e($what) . '</p>';
+}
+
 function kv_page_hinmei(int $id, int $page): void
 {
     $vis = kv_hinmei_visible();
@@ -142,7 +164,7 @@ function kv_page_hinmei(int $id, int $page): void
         if ($mdl !== '' && !in_array($mdl, $models, true)) { $models[] = $mdl; }
         if (count($models) >= 5) { break; }
     }
-    $lead = $shop . 'では、' . $name . 'を' . number_format($n) . '点取り扱っています。'
+    $lead = $shop . 'では、' . kv_hinmei_ymd(kv_hinmei_counted_at()) . '時点で' . $name . 'を' . number_format($n) . '点取り扱っています。'
           . ($makers ? 'メーカーは' . $mkText . (count($makers) > 3 ? 'など' . count($makers) . '社' : '') . 'です。' : '')
           . ($cats ? '分類は' . implode('・', array_map(static fn($c) => $c['name'], array_slice($cats, 0, 3))) . (count($cats) > 3 ? 'など' : '') . 'に入っています。' : '')
           . 'メーカー・仕入先からの直送で、送料は原則無料です。';
@@ -174,12 +196,14 @@ function kv_page_hinmei(int $id, int $page): void
     $o = kv_origin();
     $jsonld = ['@context' => 'https://schema.org', '@graph' => [
         ['@type' => 'CollectionPage', 'name' => $name . 'の商品一覧', 'url' => $o . $path, 'description' => $desc,
+         'dateModified' => substr((string)($a['upd'] ?: kv_hinmei_counted_at()), 0, 10), 'about' => ['@type' => 'Thing', 'name' => $name],
+         'mainEntity' => ['@id' => $o . $path . '#items'],
          'isPartOf' => ['@type' => 'WebSite', 'name' => $shop, 'url' => $o . '/']],
         ['@type' => 'BreadcrumbList', 'itemListElement' => [
             ['@type' => 'ListItem', 'position' => 1, 'name' => 'トップ', 'item' => $o . '/'],
             ['@type' => 'ListItem', 'position' => 2, 'name' => '品名から探す', 'item' => $o . '/hinmei/'],
             ['@type' => 'ListItem', 'position' => 3, 'name' => $name, 'item' => $o . '/hinmei/' . $id]]],
-        ['@type' => 'ItemList', 'numberOfItems' => $n, 'itemListElement' => array_values(array_map(
+        ['@type' => 'ItemList', '@id' => $o . $path . '#items', 'name' => $name . 'の商品', 'numberOfItems' => $n, 'itemListElement' => array_values(array_map(
             static fn($q, $k) => ['@type' => 'ListItem', 'position' => ($page - 1) * $per + $k + 1, 'url' => $o . '/product/' . (int)$q['id'], 'name' => (string)$q['name']],
             $items, array_keys($items)))],
         ['@type' => 'FAQPage', 'mainEntity' => array_merge(array_map(static fn($x) => ['@type' => 'Question', 'name' => $x[0],
@@ -189,7 +213,8 @@ function kv_page_hinmei(int $id, int $page): void
     echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › <a href="' . kv_url('hinmei/') . '">品名から探す</a> › ' . kv_e($name) . '</nav>'
        . '<h1>' . kv_e($name) . 'の商品一覧</h1>';
     if ($page === 1) {
-        echo '<p class="lead">' . kv_e($lead) . '</p>';
+        echo '<p class="lead">' . kv_e($lead) . '</p>'
+           . kv_hinmei_meta_line('掲載：' . number_format($n) . '点・' . count($makers) . 'メーカー', kv_hinmei_counted_at(), (string)$a['upd']);
         if ($makers) {
             echo '<h2>' . kv_e($name) . 'のメーカー</h2><div class="makers">';
             foreach ($makers as $m) {
@@ -249,6 +274,7 @@ function kv_page_hinmei_list(): void
     $o = kv_origin();
     $jsonld = ['@context' => 'https://schema.org', '@graph' => [
         ['@type' => 'CollectionPage', 'name' => '品名から探す', 'url' => $o . '/hinmei/', 'description' => $desc,
+         'dateModified' => kv_hinmei_counted_at(),
          'isPartOf' => ['@type' => 'WebSite', 'name' => $shop, 'url' => $o . '/']],
         ['@type' => 'BreadcrumbList', 'itemListElement' => [
             ['@type' => 'ListItem', 'position' => 1, 'name' => 'トップ', 'item' => $o . '/'],
@@ -261,7 +287,8 @@ function kv_page_hinmei_list(): void
     echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › 品名から探す</nav>'
        . '<h1>品名から探す</h1>'
        . '<p class="lead">' . kv_e($shop . 'の取扱商品を、品名ごとにまとめました（' . $total . '品名）。品名を選ぶと、メーカーをまたいでその品名の商品が並びます。数字は表示している商品の点数です。メーカーから探すときは')
-       . '<a href="' . kv_url('makers') . '">メーカー一覧</a>、分類から探すときは<a href="' . kv_url('category') . '">分類の一覧</a>へ。</p>';
+       . '<a href="' . kv_url('makers') . '">メーカー一覧</a>、分類から探すときは<a href="' . kv_url('category') . '">分類の一覧</a>へ。</p>'
+       . kv_hinmei_meta_line('掲載：' . $total . '品名・' . number_format(array_sum(array_map(static fn($h) => $h['n'], $vis))) . '点（品名をまたいで重なる商品を含む）', kv_hinmei_counted_at());
     foreach ($groups as $cid => $hs) {
         echo '<h2>' . kv_e($gname[$cid]) . '</h2><div class="makers">';
         foreach ($hs as $id => $h) {
