@@ -1026,7 +1026,7 @@ function kv_page_product(int $id): void
     }
     if ($incl !== null && !kv_inquiry_only($p) && !kv_stock_orderable($p)) {
         // 在庫0（注文は受けない・2026-12-21）。カートの代わりに「在庫・納期を問い合わせる」をいちばん上に出す
-        echo '<div class="note"><b>' . kv_e(kv_stock_settings()['text_soldout']) . '</b></div>';
+        // 「在庫・納期はお問い合わせください」は上の在庫の表示（kv_stock_label）で出ているので、ここではボタンだけ
         if (kv_is_xdirect()) {
             echo '<p><a class="btn" href="' . kv_url('contact') . '?pid=' . (int)$p['id'] . '&amp;quote=1" rel="nofollow">在庫・納期を問い合わせる</a></p>';
         }
