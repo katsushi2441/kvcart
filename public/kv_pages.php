@@ -1021,10 +1021,7 @@ function kv_page_contact(): void
        . 'に同意いただいたものとします。</p>'
        . '<p><button class="btn" type="submit">送信する</button></p></form>';
 
-    echo '<div class="panel desc"><h2>メール・FAXで送る場合</h2><table>'
-       . '<tr><th>メール</th><td><a href="mailto:' . kv_e($to) . '">' . kv_e($to) . '</a></td></tr>'
-       . '<tr><th>FAX</th><td>' . kv_e(kv_shop('fax')) . '</td></tr>'
-       . '</table></div></div>';
+    echo kv_mind_panel('xdirect-contact') . '</div>';   // 2026-12-21 ユーザー指示: 「メール・FAXで送る場合」をやめ、Mind の紹介にした
     kv_footer();
 }
 
