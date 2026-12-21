@@ -2,8 +2,9 @@
 /**
  * Kurage Vibe-Cart — 在庫管理（2026-11-17・おちゃのこネットの「在庫管理」に合わせる）
  *
- *   - 在庫表示・通知設定：在庫の見せ方（在庫数／在庫あり・在庫わずか・在庫切れの文言）、在庫切れでも注文を受けるか、
+ *   - 在庫表示・通知設定：在庫の見せ方（在庫数／在庫あり・在庫わずか・在庫切れの文言）、
  *     注文で在庫わずか・在庫切れになったら店にメールで知らせるか
+ *   - 在庫切れ（在庫0）の商品は注文を受けない。カートに入らず、カートに残っていても外す（2026-12-21）
  *   - 在庫数の増減：ショップでの注文で減らし、受注のキャンセルで戻す（在庫数を管理する商品だけ。0 より下にはしない）
  *   - 在庫数変更履歴：変更前・変更後・増減・イベント（ショップで購入／商品変更／在庫一括設定／CSV／受注キャンセル…）
  *   - 再入荷お知らせ：在庫切れの商品ページでメールアドレスを登録してもらい、入荷したら管理画面から送る
@@ -40,8 +41,6 @@ function kv_stock_defaults(): array
         'text_in' => '在庫あり',
         'text_unlimited' => '在庫あり／お取り寄せ',
         'low_line' => 3, 'text_low' => '在庫わずか',
-        'text_out' => '在庫切れ（お取り寄せ・納期をご連絡します）',
-        'backorder' => 0,             // 使わない（2026-12-21 ユーザー指示「在庫０はカートに入れれないようにしろ」。在庫0は設定によらず注文を受けない）
         'text_soldout' => 'SOLD OUT',
         'notify' => 1, 'notify_email' => '',   // 在庫わずか・在庫切れをメールで知らせる（空なら店のアドレス）
         'restock' => 1,               // 再入荷お知らせを使う（注文を受け付けない在庫切れの商品で出す）
@@ -78,7 +77,7 @@ function kv_stock_tracked(array $p): bool
 /**
  * カートに入れられるか。在庫数を管理している商品は、在庫が1以上のときだけ。
  * 在庫0はどの設定でもカートに入れない（2026-12-21 ユーザー指示「在庫０はカートに入れれないようにしろよ！」。
- * 既定の「在庫切れでも受け付ける」が効いていて、在庫0にした品に注文が入り、そのたびに商品ごとに直していた）。
+ * 以前あった「在庫切れでも受け付ける」設定は廃止した。在庫0にした品に注文が入り、そのたびに商品ごとに直していた）。
  * メーカー直送で普通に買える品は「在庫数を管理しない（stock_unlimited=1）」にする。
  */
 function kv_stock_orderable(array $p): bool
@@ -102,7 +101,7 @@ function kv_stock_label(array $p): string
     if (!(int)$s['show']) { return ''; }
     $st = kv_stock_state($p);
     if ($st === 'unlimited') { return $s['text_unlimited']; }
-    if ($st === 'out') { return kv_stock_orderable($p) ? $s['text_out'] : $s['text_soldout']; }
+    if ($st === 'out') { return $s['text_soldout']; }
     $txt = $st === 'low' ? $s['text_low'] : $s['text_in'];
     return (int)$s['show_count'] ? $s['label'] . ' ' . (int)$p['stock'] . $s['unit'] . ($st === 'low' ? '（' . $s['text_low'] . '）' : '') : $txt;
 }
@@ -111,7 +110,7 @@ function kv_stock_label(array $p): string
 function kv_stock_schema_availability(array $p): string
 {
     $st = kv_stock_state($p);
-    if ($st === 'out') { return kv_stock_orderable($p) ? 'https://schema.org/BackOrder' : 'https://schema.org/OutOfStock'; }
+    if ($st === 'out') { return 'https://schema.org/OutOfStock'; }
     return $st === 'low' ? 'https://schema.org/LimitedAvailability' : 'https://schema.org/InStock';
 }
 
