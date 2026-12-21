@@ -41,7 +41,7 @@ function kv_stock_defaults(): array
         'text_unlimited' => '在庫あり／お取り寄せ',
         'low_line' => 3, 'text_low' => '在庫わずか',
         'text_out' => '在庫切れ（お取り寄せ・納期をご連絡します）',
-        'backorder' => 1,             // 在庫切れでも注文を受け付ける（メーカー直送のお取り寄せ）
+        'backorder' => 0,             // 使わない（2026-12-21 ユーザー指示「在庫０はカートに入れれないようにしろ」。在庫0は設定によらず注文を受けない）
         'text_soldout' => 'SOLD OUT',
         'notify' => 1, 'notify_email' => '',   // 在庫わずか・在庫切れをメールで知らせる（空なら店のアドレス）
         'restock' => 1,               // 再入荷お知らせを使う（注文を受け付けない在庫切れの商品で出す）
@@ -75,10 +75,15 @@ function kv_stock_tracked(array $p): bool
     return (int)($p['stock_unlimited'] ?? 0) !== 1;
 }
 
-/** カートに入れられるか（在庫切れでも受け付ける設定なら true）。 */
+/**
+ * カートに入れられるか。在庫数を管理している商品は、在庫が1以上のときだけ。
+ * 在庫0はどの設定でもカートに入れない（2026-12-21 ユーザー指示「在庫０はカートに入れれないようにしろよ！」。
+ * 既定の「在庫切れでも受け付ける」が効いていて、在庫0にした品に注文が入り、そのたびに商品ごとに直していた）。
+ * メーカー直送で普通に買える品は「在庫数を管理しない（stock_unlimited=1）」にする。
+ */
 function kv_stock_orderable(array $p): bool
 {
-    return !kv_stock_tracked($p) || (int)$p['stock'] > 0 || (int)kv_stock_settings()['backorder'] === 1;
+    return !kv_stock_tracked($p) || (int)$p['stock'] > 0;
 }
 
 /** 状態: unlimited / in / low / out。 */

@@ -121,7 +121,7 @@ function kv_cart_lines(): array
         if (!$p) { continue; }
         $pick = kv_variation_pick($p, $idx);
         if ($pick === null) { continue; }   // 選択が足りない・品切れの組み合わせは入れない
-        if (kv_price_incl($p) === null || kv_inquiry_only($p)) { continue; }   // 問い合わせ扱い（販売中止品など）はカートに残さない
+        if (kv_price_incl($p) === null || kv_inquiry_only($p) || !kv_stock_orderable($p)) { continue; }   // 問い合わせ扱い（販売中止品など）・在庫0の品はカートに残さない（在庫0は 2026-12-21）
         $qty = max(1, (int)$q);
         $unit = $pick['price'] ?? (int)$p['price'];
         $rate = ((int)($p['tax_reduce'] ?? 0) === 1) ? 0.08 : 0.10;
@@ -163,7 +163,7 @@ function kv_page_cart(): void
             $key = $idx ? $pid . '|' . implode('-', $idx) : (string)$pid;
             $c[$key] = min(99, (int)($c[$key] ?? 0) + max(1, (int)($_POST['qty'] ?? 1)));
             if ($p) { kv_cart_event('add', $pid, max(1, (int)($_POST['qty'] ?? 1))); }
-            if ($p && kv_stock_tracked($p) && !(int)kv_stock_settings()['backorder']) { $c[$key] = min($c[$key], max(1, (int)$p['stock'])); }
+            if ($p && kv_stock_tracked($p)) { $c[$key] = min($c[$key], max(1, (int)$p['stock'])); }
         }
         if (isset($_POST['qty_of']) && is_array($_POST['qty_of'])) {
             foreach ($_POST['qty_of'] as $key => $q) {

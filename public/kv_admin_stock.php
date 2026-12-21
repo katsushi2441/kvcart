@@ -147,8 +147,8 @@ function kv_admin_stockset(): void
        . '<tr><th>在庫数を管理しない商品</th><td>' . $tx('text_unlimited') . '<div class="src">メーカー直送のお取り寄せ品など（在庫一括設定で -99）</div></td></tr>'
        . '<tr><th>在庫のある商品</th><td>' . $cb('show_count', '在庫数を表示する') . '　ラベル ' . $tx('label', 90) . ' 単位 ' . $tx('unit', 60) . '<br>出さないときの文言 ' . $tx('text_in', 160) . '</td></tr>'
        . '<tr><th>在庫わずか</th><td>在庫が <input class="in" name="low_line" value="' . (int)$s['low_line'] . '" style="width:60px"> 個以下で ' . $tx('text_low', 160) . '</td></tr>'
-       . '<tr><th>在庫切れ</th><td>' . $cb('backorder', '在庫切れでも注文を受け付ける（お取り寄せとして受け、納期をご連絡する）') . '<br>受け付けるときの文言 ' . $tx('text_out', 320)
-       . '<br>受け付けないときの文言 ' . $tx('text_soldout', 160) . '<div class="src">受け付けないときは、カートの代わりに「再入荷お知らせ」の登録欄を出します。Google 向けの在庫状況も、受け付けるなら「取り寄せ（BackOrder）」、受け付けないなら「在庫切れ」にします。</div></td></tr>'
+       . '<tr><th>在庫切れ</th><td>在庫0の商品は注文を受け付けません（カートに入りません）。メーカー直送で普通に買える商品は「在庫数を管理しない」（在庫一括設定で -99）にしてください。'
+       . '<br>在庫切れの文言 ' . $tx('text_soldout', 160) . '<div class="src">在庫切れの商品には、カートの代わりに「再入荷お知らせ」の登録欄と「在庫・納期を問い合わせる」を出します。Google 向けの在庫状況は「在庫切れ」です。</div></td></tr>'
        . '<tr><th>在庫通知</th><td>' . $cb('notify', 'ショップでの注文で在庫わずか・在庫切れになったら、メールで知らせる') . '<br>送り先 ' . $tx('notify_email') . ' <span class="src">空なら ' . kv_e(kv_shop('email')) . '</span></td></tr>'
        . '<tr><th colspan="2" style="background:#e8eef3">再入荷お知らせメール設定</th></tr>'
        . '<tr><th>再入荷お知らせ機能</th><td>' . $cb('restock', '利用する（注文を受け付けない在庫切れの商品に、登録欄を出す）') . '</td></tr>'
