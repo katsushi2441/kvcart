@@ -916,9 +916,9 @@ function kv_page_product(int $id): void
         [$label . 'の納期はどのくらいですか？', ($lt0 = kv_product_leadtime($p)) && trim((string)($lt0['note'] ?? '')) !== ''
                 // 自社の受注生産（紙の本・note が「受注生産」で始まる）は、メーカーに納期を確かめないので、その1文を出さない（2026-12-18）
                 ? (string)$lt0['note'] . '。' . (mb_strpos((string)$lt0['note'], '受注生産') === 0 ? '' : 'ご注文のあと、メーカーに確認した納期をメールでご連絡します。')
-                  . (function_exists('kv_stripe_ready') && kv_stripe_ready() ? 'クレジットカードは、ご注文の時点ではお支払い枠を確保する仮売上とし、在庫と納期を確かめて商品を手配してから売上を確定します。' : '')
+                  . (kv_card_ok($p) ? 'クレジットカードは、ご注文の時点ではお支払い枠を確保する仮売上とし、在庫と納期を確かめて商品を手配してから売上を確定します。' : '')
                 : 'ご注文・お問い合わせのあと、メーカー・仕入先に在庫と納期を確認してメールでご連絡します。メーカーの欠品などで納期が長くかかる場合は、ご注文のあと納期をメールでお知らせし、ご了承をいただいてから手配します。ご了承いただけない場合はキャンセルできます。'
-                  . (function_exists('kv_stripe_ready') && kv_stripe_ready() ? 'クレジットカードは、ご注文の時点ではお支払い枠を確保する仮売上とし、在庫と納期を確かめて商品を手配してから売上を確定します。' : '')],
+                  . (kv_card_ok($p) ? 'クレジットカードは、ご注文の時点ではお支払い枠を確保する仮売上とし、在庫と納期を確かめて商品を手配してから売上を確定します。' : '')],
     ];
     if (kv_is_xdirect()) { $pfaq[] = [$label . 'の送料はかかりますか？', $shipOwn !== '' ? $shipOwn : kv_shop('ship_note')]; }
     $o = kv_base_url();
@@ -994,13 +994,15 @@ function kv_page_product(int $id): void
         echo '<p class="src"' . (kv_stock_state($p) === 'low' ? ' style="color:#b45309;font-weight:700"' : '') . '>' . kv_e($sl) . '</p>';
     }
     // お届けの目安（2026-12-08 ユーザー指示）。ご利用案内・特商法表示の「在庫品は決済確定日より3営業日以内に出荷手配」と同じ内容＋発送の実績
-    if (kv_is_xdirect() && kv_orderable($p)) {
+    // 2026-12-21 ユーザー指示「納期も商品ページに書いて」: 納期の決まっている品（product_leadtime の note）は、その納期をお届けの目安として出す。
+    // 「3営業日以内に出荷」と発送の実績は、納期の決まっていない品にだけ出す（両方出ると食い違う）
+    $ltn = ($lt = kv_product_leadtime($p)) ? trim((string)($lt['note'] ?? '')) : '';
+    if ($incl !== null && $ltn !== '') {
+        echo '<p class="eta"><b>お届けの目安</b>' . kv_e($ltn) . '</p>';
+    } elseif (kv_is_xdirect() && kv_orderable($p)) {
         $sr = kv_ship_record();
         echo '<p class="eta"><b>お届けの目安</b>メーカーに在庫があれば、ご入金・カード決済の確認から<b>3営業日以内</b>に出荷を手配します。'
            . ($sr['n'] >= 5 ? '最近60日に発送した' . $sr['n'] . '件のうち' . $sr['in5'] . '件は、ご注文から5日以内に発送しました。' : '') . '</p>';
-    }
-    if ($incl !== null && ($lt = kv_product_leadtime($p)) && trim((string)($lt['note'] ?? '')) !== '') {
-        echo '<p class="src" style="color:#b45309;font-weight:700">納期：' . kv_e((string)$lt['note']) . '</p>';
     }
     // お支払い方法の指定（メーカー・商品ごと・2026-11-20）
     if (kv_orderable($p) && ($pr = kv_payment_rule($p)) !== 'all') {
@@ -1009,7 +1011,7 @@ function kv_page_product(int $id): void
     // 全商品：直送なので欠品で遅れることがある・カードは注文時は仮売上、在庫確認後に確定（2026-11-19 ユーザー指示）
     // 2026-12-08 ユーザー指示: カートのボタンの上にあると買う前に不安になるので、ボタンの下に出す（文は同じ）
     $after_cart = '';
-    if (kv_orderable($p) && function_exists('kv_stripe_ready') && kv_stripe_ready()) {
+    if (kv_orderable($p) && kv_card_ok($p)) {
         $after_cart = '<p class="src" style="margin-top:12px">メーカーの欠品などで納期が長くかかる場合は、ご注文のあと納期をメールでお知らせし、ご了承をいただいてから手配します。ご了承いただけない場合はキャンセルできます（カードは仮売上を取り消すので、ご請求はありません）。クレジットカードは、ご注文の時点ではお支払い枠を確保する仮売上とし、在庫と納期を確かめて商品を手配してから売上を確定します。</p>';
     }
     if (!kv_orderable($p)) {

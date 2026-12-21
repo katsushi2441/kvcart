@@ -320,6 +320,12 @@ function kv_payment_methods(array $p): array
     return $rule === 'all' ? ['bank', 'stripe'] : [$rule];
 }
 
+/** その商品をクレジットカードで買えるか（カードが使える店で、その商品が銀行振込のみでない）。カードの説明文を出すかどうかに使う */
+function kv_card_ok(array $p): bool
+{
+    return function_exists('kv_stripe_ready') && kv_stripe_ready() && in_array('stripe', kv_payment_methods($p), true);
+}
+
 /** カート全体で使えるお支払い方法と、制限している商品名。全商品で共通の方法が無ければ銀行振込にする。 */
 function kv_cart_payment_methods(array $r): array
 {
