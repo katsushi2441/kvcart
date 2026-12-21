@@ -377,16 +377,17 @@ function kv_mind_strip(): string
     return '<div class="mindbar"><div class="inner">'
          . '<a class="cv" href="' . $u . '"><img src="' . kv_e(kv_url('mind/pub/mind-vision/cover.jpg')) . '" width="54" height="76" alt="電子書籍『' . kv_e($vision['title']) . '』の表紙"></a>'
          . '<div class="tx"><b class="lb">電子書籍</b> '
-         . '<span><a href="' . kv_e(kv_url('mind/')) . '#ref=xdirect-header"><b>X-Direct Kurage Mind</b></a>：' . kv_mind_lead(count($books)) . '</span>'   // 2026-12-20 ユーザー指示「読む側のメリットを簡潔に」「前のと融合して」
+         . '<span><a href="' . kv_e(kv_url('mind/')) . '#ref=xdirect-header"><b>X-Direct Kurage Mind</b></a>：' . kv_mind_lead() . '</span>'   // 2026-12-20 ユーザー指示「読む側のメリットを簡潔に」「前のと融合して」
          . '<span class="bk">ビジョンの本 <a href="' . $u . '">『' . kv_e($vision['title']) . '』</a></span></div>'
          . '<a class="go" href="' . $u . '">この本を見る</a>'
          . '</div></div>';
 }
 
 /** X-Direct Kurage Mind の紹介の一文。全ページの帯と、問い合わせフォームの下の紹介で同じ文を出す */
-function kv_mind_lead(int $n): string
+function kv_mind_lead(): string
 {
-    return 'エクスブリッジが経営者の思い（Mind）を電子書籍にして届けるストア。下書きの版から応援価格で購入でき、AI が本を読みながら、システム導入の手順の解説から実行まで一緒に進めます（いま ' . $n . ' 冊）。';
+    // 2026-12-21 ユーザー指示: 冊数は書かない
+    return 'エクスブリッジが経営者の思い（Mind）を電子書籍にして届けるストア。下書きの版から応援価格で購入でき、AI が本を読みながら、システム導入の手順の解説から実行まで一緒に進めます。';
 }
 
 /**
@@ -404,9 +405,46 @@ function kv_mind_panel(string $ref): string
     $u = kv_e(kv_url('mind/mind-vision')) . $r;
     return '<div class="panel desc mindpanel"><h2>電子書籍のストア「X-Direct Kurage Mind」</h2>'
          . '<div class="mp"><a class="cv" href="' . $u . '"><img src="' . kv_e(kv_url('mind/pub/mind-vision/cover.jpg')) . '" width="120" height="192" loading="lazy" alt="電子書籍『' . kv_e($vision['title']) . '』の表紙"></a>'
-         . '<div class="tx"><p>' . kv_mind_lead(count($books)) . '</p>'
+         . '<div class="tx"><p>' . kv_mind_lead() . '</p>'
          . '<p>ビジョンの本 <a href="' . $u . '"><b>『' . kv_e($vision['title']) . '』</b></a></p>'
          . '<p><a class="btn" href="' . kv_e(kv_url('mind/')) . $r . '">電子書籍の一覧を見る</a></p></div></div></div>';
+}
+
+/**
+ * AIシステム基盤の説明資料（PDF）の紹介。トップと、問い合わせフォームの下で同じものを出す
+ * （2026-11-28 ユーザー指示「exdirect.net にも AIシステム基盤の PDF を」・2026-12-21「問い合わせの下にも」）。価格は書かない。
+ */
+function kv_kiban_section(string $ref): string
+{
+    if (!kv_is_xdirect()) { return ''; }
+    $r = '#ref=' . kv_e($ref);
+    return '<section class="aikiban" style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin:18px 0;padding:16px;border:2px solid #0a8f85;border-radius:14px;background:#f2fbf9">'
+       . '<a href="https://exbridge.jp/pdf/ai-system-kiban.pdf' . $r . '" target="_blank" rel="noopener" style="flex:0 0 140px;display:block;border:1px solid #d5dee8;border-radius:8px;overflow:hidden;background:#fff">'
+       . '<img src="https://exbridge.jp/pdf/ai-system-kiban.png" alt="AIシステム基盤の説明資料（A4・1枚）" width="992" height="1404" loading="lazy" style="width:100%;height:auto;display:block"></a>'
+       . '<div style="flex:1 1 280px;min-width:0">'
+       . '<p style="margin:0 0 4px;font-size:12px;font-weight:800;letter-spacing:.08em;color:#0a8f85">業務のAI化をお考えの会社さまへ</p>'
+       . '<h2 style="margin:0 0 8px;font-size:19px;line-height:1.45">このお店は「AIシステム基盤」で動いています</h2>'
+       . '<p style="margin:0 0 12px;line-height:1.85">X-Direct の受注・仕入先への発注・お客様へのご連絡・商品登録は、AIが業務システムを直接操作して進めています。Copilot・Gemini・ChatGPT を入れただけでは、ここまでの自動化はできません。同じ土台を、AI-IT顧問契約の中で、御社の業務に合わせて作れます。</p>'
+       . '<p style="margin:0"><a href="https://exbridge.jp/pdf/ai-system-kiban.pdf' . $r . '" target="_blank" rel="noopener" style="display:inline-block;margin:0 8px 8px 0;padding:10px 14px;border-radius:10px;background:#0a8f85;color:#fff;font-weight:700;text-decoration:none">資料をPDFで開く（A4・1枚）</a>'
+       . '<a href="https://exbridge.jp/ai-it-komon.html' . $r . '" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;border-radius:10px;border:2px solid #0a8f85;color:#0a8f85;background:#fff;font-weight:700;text-decoration:none">AI-IT顧問契約を見る</a><a href="https://kappstore.exbridge.jp/ai-2days' . $r . '" target="_blank" rel="noopener" style="display:inline-block;margin:0 0 8px 8px;padding:8px 12px;border-radius:10px;border:2px solid #0a8f85;color:#0a8f85;background:#fff;font-weight:700;text-decoration:none">まず2日(8時間)で一緒につくる</a></p>'
+       . '</div>'
+       . '</section>';
+}
+
+/** 業務システムのストア Kurage App Store の紹介の一文。/business-systems の冒頭と、問い合わせフォームの下で同じ文を出す */
+function kv_kappstore_lead(): string
+{
+    return kv_shop('name') . 'を運営する株式会社エクスブリッジは、業務システムの開発もしています。受発注・EC・グループウェアなどの業務システムを、月額の利用料も保守契約もない買い切りで、自社のサーバーやレンタルサーバーに置いて使えます。ソースコードも付きます。';
+}
+
+/** 問い合わせフォームの下に出す Kurage App Store の紹介（2026-12-21 ユーザー指示「その下に kappstore と AIシステム基盤の PDF の紹介」） */
+function kv_kappstore_panel(string $ref): string
+{
+    if (!kv_is_xdirect()) { return ''; }
+    $r = '#ref=' . kv_e($ref);
+    return '<div class="panel desc"><h2>業務システムのストア「Kurage App Store」</h2>'
+         . '<p style="line-height:1.8;margin:0 0 10px">' . kv_e(kv_kappstore_lead()) . '</p>'
+         . '<p style="margin:0"><a class="btn" style="white-space:normal;max-width:100%" href="https://kappstore.exbridge.jp/' . $r . '">Kurage App Store で業務システムを見る</a></p></div>';
 }
 
 function kv_header(): void

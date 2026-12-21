@@ -1021,7 +1021,7 @@ function kv_page_contact(): void
        . 'に同意いただいたものとします。</p>'
        . '<p><button class="btn" type="submit">送信する</button></p></form>';
 
-    echo kv_mind_panel('xdirect-contact') . '</div>';   // 2026-12-21 ユーザー指示: 「メール・FAXで送る場合」をやめ、Mind の紹介にした
+    echo kv_mind_panel('xdirect-contact') . kv_kappstore_panel('xdirect-contact') . kv_kiban_section('xdirect-contact') . '</div>';   // 2026-12-21 ユーザー指示: 「メール・FAXで送る場合」をやめ、Mind の紹介にした
     kv_footer();
 }
 
@@ -1073,7 +1073,7 @@ function kv_page_systems(): void
     if (!$d) { http_response_code(404); kv_head('ページが見つかりません', '', '/business-systems', ['noindex' => true]); echo '<div class="wrap"><p>ページが見つかりません。</p></div>'; kv_footer(); return; }
     $o = kv_origin();
     $title = '中小企業の業務システムを買い切りで｜受発注・EC・グループウェア';
-    $lead = kv_shop('name') . 'を運営する株式会社エクスブリッジは、業務システムの開発もしています。受発注・EC・グループウェアなどの業務システムを、月額の利用料も保守契約もない買い切りで、自社のサーバーやレンタルサーバーに置いて使えます。ソースコードも付きます。';
+    $lead = kv_kappstore_lead();
     $faq = [
         ['月額の利用料はかかりますか？', 'かかりません。買い切りで、ソースコードごと御社のものになります。'],
         ['どこで動きますか？', 'PHP が動くレンタルサーバーや社内のサーバーに置いて動きます（製品によって条件が違うので、各製品のページをご覧ください）。'],
