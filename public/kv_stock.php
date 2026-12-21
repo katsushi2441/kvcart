@@ -85,6 +85,16 @@ function kv_stock_orderable(array $p): bool
     return !kv_stock_tracked($p) || (int)$p['stock'] > 0;
 }
 
+/**
+ * カートで買えるか（全商品共通のただ1つの判定・2026-12-21 ユーザー指示「例外を１個もつくるな。全商品共通のロジック」）。
+ * 価格がある・お問い合わせ品でない（kv_inquiry_only）・在庫0でない。買えない品はどれも同じ表示
+ * （在庫・納期はお問い合わせください＋「在庫・納期を問い合わせる」）にし、商品ごと・理由ごとの出し分けはしない。
+ */
+function kv_orderable(array $p): bool
+{
+    return kv_price_incl($p) !== null && !kv_inquiry_only($p) && kv_stock_orderable($p);
+}
+
 /** 状態: unlimited / in / low / out。 */
 function kv_stock_state(array $p): string
 {
