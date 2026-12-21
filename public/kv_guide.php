@@ -121,7 +121,7 @@ function kv_page_guide(string $slug): void
        . kv_e($d['title']) . '</nav><h1>' . kv_e($d['title']) . '</h1>'
        . ($blog && $date !== '' ? '<p class="src">' . kv_e(preg_replace('/^(\d{4})-(\d{2})-(\d{2})$/', '$1年$2月$3日', $date)) . '　' . kv_e(kv_shop('company')) . ' 小嶋</p>' : '')
        . (!empty($d['lead']) ? '<p class="lead">' . kv_e($d['lead']) . '</p>' : '')
-       . '<div class="panel desc guide">' . (string)($d['html'] ?? '') . '</div>';
+       . '<div class="panel desc guide">' . (string)($d['html'] ?? '') . '</div>' . kv_guide_ai_box($slug, $d);
     if ($prods) {
         echo '<h2>' . ($blog ? 'この記事で紹介した商品' : kv_e(kv_shop('name')) . 'で扱っている機種') . '</h2><div class="grid">';
         foreach ($prods as $p) { kv_card($p); }
@@ -337,7 +337,7 @@ function kv_page_guide_blog(string $slug, array $d): void
        . '<a class="x" href="' . kv_e($xurl) . '" target="_blank" rel="noopener">Xで共有</a></div>'
        . '<div class="xbmbook">' . kv_guide_book_pick('guide-side-book') . '</div>'
        . ($ans ? '<section class="xbans"><div class="k">この記事の答え</div><h2>' . kv_e((string)$ans['q']) . '</h2><p>' . kv_e((string)$ans['a']) . '</p></section>' : '')
-       . '<div class="xbbody">' . (string)($d['html'] ?? '') . '</div>';
+       . '<div class="xbbody">' . (string)($d['html'] ?? '') . '</div>' . kv_guide_ai_box($slug, $d);
     if ($prods) {
         echo '<h2 class="xbh2">この記事で紹介した商品</h2><div class="grid">';
         foreach ($prods as $p) { kv_card($p); }

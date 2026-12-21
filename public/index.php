@@ -27,8 +27,13 @@ require __DIR__ . '/kv_stripe.php';
 require __DIR__ . '/kv_pages.php';
 require __DIR__ . '/kv_feed.php';   // Google ショッピングの商品フィード
 require __DIR__ . '/kv_guide.php';  // 選び方ガイド（/guide・2026-11-19）
+require __DIR__ . '/kv_guide_mcp.php';  // ブログ・ガイドを AI が読む窓口（/guide/mcp・2026-12-22）
 require __DIR__ . '/kv_hinmei_page.php';  // 品名ページ（/hinmei/<番号>・2026-12-21）
 require_once __DIR__ . '/kv_channel.php'; // 注文の経路（入口をクッキーに覚える・2026-12-04）
+
+// AI が読む窓口（/guide/mcp）への機械からの要求は、セッションを始める前に応えて終わる
+// （AI の1回ごとにセッションのファイルができるのを避ける。ブラウザの GET は下の kv_route() で案内のページを出す）
+if (kv_guide_mcp_machine()) { exit; }
 
 // **セッションは出力より前に始める。** kv_head() を呼んだ後に session_start() すると
 // 「headers already sent」でクッキーが出ず、CSRFが毎回外れる（実測で踏んだ）。
@@ -86,6 +91,7 @@ function kv_route(string $path, int $page): void
     if (preg_match('#^/page/(\d+)$#', $path, $m)) { kv_page_static('page' . $m[1], $path); return; }
     // ---- 選び方ガイド（2026-11-19） ----
     if ($path === '/guide') { kv_page_guide_index(); return; }
+    if ($path === '/guide/mcp') { kv_page_guide_mcp(); return; }   // AI が読む窓口の案内（slug の形に当たるので、記事より先に見る）
     if (preg_match('#^/guide/([a-z0-9-]+)$#', $path, $m)) { kv_page_guide($m[1]); return; }
     // ---- 品名ページ（品名でメーカーをまたいで並べる・2026-12-21）。一覧の正規の住所は /hinmei/ ----
     if ($path === '/hinmei') { kv_page_hinmei_list(); return; }
@@ -1326,6 +1332,7 @@ function kv_sitemap(int $part = 0): void
     }
     if (kv_guides()) {
         $u[] = ['/guide', max(array_map(fn($d) => (string)($d['checked_at'] ?? '2026-11-19'), kv_guides()))];
+        $u[] = ['/guide/mcp', '2026-12-22'];
         foreach (kv_guides() as $gs => $gd) { $u[] = ['/guide/' . $gs, (string)($gd['checked_at'] ?? '2026-11-19')]; }
     }
     // 1つのサイトマップは 50,000 件まで（超えた分を Google は読まない）。2026-12-16 に 51,090 件になり、
@@ -1405,6 +1412,7 @@ function kv_llms(): void
              $l = array_filter(kv_guides(), fn($gd) => ($gd['kind'] ?? 'guide') === $kind);
              return $l ? '## ' . kv_guide_kind_label($kind) . "\n\n" . implode('', array_map(fn($gs, $gd) => '- [' . $gd['title'] . "]($o/guide/$gs)" . ($kind === 'guide' && !empty($gd['desc']) ? ': ' . $gd['desc'] : '') . "\n", array_keys($l), $l)) . "\n" : '';
          }, ['guide', 'parts']))
+       . (kv_guides() ? "## AI エージェント向け\n\n- [ブログ・選び方ガイドを読む窓口（MCP）]($o/guide/mcp): Streamable HTTP・鍵なし・読むだけ。blog_search で探す・blog_read で本文を読む・blog_steps で AI 向けの手順を読む\n\n" : '')
        . "## メーカー\n\n";
     foreach (kv_makers() as $mk) {
         echo '- [' . $mk['name'] . "の商品一覧]($o/product-group/" . (int)$mk['id'] . ")\n";

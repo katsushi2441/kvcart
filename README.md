@@ -174,6 +174,29 @@ instructions に **「商品IDは /product/<id> というURLそのもの。既�
 claude mcp add kvcart -e KVCART_MCP_READONLY=1 -- php /path/to/public/kvcart_mcp.php
 ```
 
+## ブログ・選び方ガイドを、お客様の AI が読む（MCP・2026-12-22）
+
+`/guide` の記事（ブログ・選び方ガイド・機種別の交換部品）を、お客様の AI（Claude Code など）が読むための窓口が `/guide/mcp` にあります。
+読むだけ・鍵なしの MCP（Streamable HTTP）で、常駐するプロセスはありません。
+
+```bash
+claude mcp add --transport http shop-guide https://<お店のドメイン>/guide/mcp
+```
+
+| 道具 | できること |
+|---|---|
+| `blog_search` | 言葉・タグ・日付で記事を探す |
+| `blog_read` | 記事1本の本文を Markdown ふうの文で読む（長い記事は分けて読む） |
+| `blog_steps` | 記事の中の、AI 向けの手順だけを読む |
+
+- 記事は `kv_data/guides/<slug>.json` をそのまま読みます。記事を足せば、何もしなくても探す・読むの対象になります。
+- **手順として返すのは、本文の html の中で `<!-- ai-steps -->` 〜 `<!-- /ai-steps -->` で囲んだ部分だけ**です。昔の記事のコマンドを、今も通る手順として AI に渡さないためです。手順には「すること・変わるところ・確かめ方」を書きます。
+- 窓口は何も実行しません（注文も入りません）。手順を進めるのは、読んだ人の手元の AI です。
+- AI に登録する名前は、`kv_config.php` の `KV_GUIDE_MCP_NAME` で変えられます（既定は `shop-guide`）。
+- AI からの要求は、セッションを始める前に応えます（1回ごとにセッションのファイルができません）。
+- ブラウザで `/guide/mcp` を開くと、つなぎ方の案内が出ます。記事のページの下にも、つなぎ方の箱が出ます。サイトマップと `llms.txt` にも載ります。
+- 中身は `public/kv_guide_mcp.php`（入口・記事の出どころ・案内のページ）と `public/kv_blog_mcp_core.php`（MCP の本体）。試験は `tests/guide_mcp_test.py`。
+
 ## 移行手順
 
 `docs/MIGRATION.md` を見る。ドメイン切替は `KV_BASE` を `''` にするだけ。
