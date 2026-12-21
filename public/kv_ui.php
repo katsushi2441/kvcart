@@ -626,13 +626,16 @@ function kv_jp_holidays(int $y): array
     return $out;
 }
 
-/** 営業カレンダー（当月と来月）。休業日は日本の暦どおり＝土日・祝日と、毎年の年末年始休暇 12/29〜1/3（2026-12-12 ユーザー指示）。日付は日本時間で決める */
+/** 営業カレンダー（当月と来月）。休業日は日本の暦どおり＝土日・祝日と、毎年の年末年始休暇 12/29〜1/3（2026-12-12 ユーザー指示）。日付は日本時間で決める。
+ *  このほかに休む日は、設定の closed_days に 2026-12-28 の形でカンマ区切りで書く（臨時休業。2026-12-22） */
 function kv_bizcal_html(): string
 {
     $now = new DateTimeImmutable('now', new DateTimeZone('Asia/Tokyo'));
     $today = $now->format('Y-m-d');
     $first = $now->modify('first day of this month');
     $html = '<section class="bizcal" aria-label="営業カレンダー"><h2>営業カレンダー</h2>';
+    $extra = array_flip(array_filter(array_map('trim', explode(',', kv_shop('closed_days')))));
+    $extraShown = [];
     foreach ([$first, $first->modify('+1 month')] as $m) {
         $y = (int)$m->format('Y'); $mo = (int)$m->format('n');
         $hol = kv_jp_holidays($y);
@@ -647,16 +650,19 @@ function kv_bizcal_html(): string
             $ymd = sprintf('%04d-%02d-%02d', $y, $mo, $d);
             $col = ($lead + $d - 1) % 7;
             $nenmatsu = ($mo === 12 && $d >= 29) || ($mo === 1 && $d <= 3);
-            $off = $col === 0 || $col === 6 || isset($hol[$ymd]) || $nenmatsu;
+            $rinji = isset($extra[$ymd]) && !($col === 0 || $col === 6 || isset($hol[$ymd]) || $nenmatsu);
+            if ($rinji) $extraShown[] = $mo . '月' . $d . '日';
+            $off = $col === 0 || $col === 6 || isset($hol[$ymd]) || $nenmatsu || $rinji;
             $cls = trim(($off ? 'off' : '') . ($ymd === $today ? ' today' : ''));
-            $ttl = trim((isset($hol[$ymd]) ? $hol[$ymd] : '') . ($nenmatsu ? ' 年末年始休暇' : '')) ?: ($off ? '休業日' : '');
+            $ttl = trim((isset($hol[$ymd]) ? $hol[$ymd] : '') . ($nenmatsu ? ' 年末年始休暇' : '')) ?: ($rinji ? '臨時休業' : ($off ? '休業日' : ''));
             $html .= '<td' . ($cls ? ' class="' . $cls . '"' : '') . ($ttl ? ' title="' . kv_e($ttl) . '"' : '') . '>' . $d . '</td>';
             if ($col === 6 && $d < $days) $html .= '</tr><tr>';
         }
         $rest = (7 - ($lead + $days) % 7) % 7;
         $html .= str_repeat('<td></td>', $rest) . '</tr></table>';
     }
-    $html .= '<p class="note"><i></i>は休業日です。土曜・日曜・祝日と、年末年始（12月29日〜1月3日）をお休みにしています。<br>'
+    $html .= '<p class="note"><i></i>は休業日です。土曜・日曜・祝日と、年末年始（12月29日〜1月3日）をお休みにしています。'
+           . ($extraShown ? kv_e(implode('・', $extraShown)) . 'は臨時休業です。' : '') . '<br>'
            . 'ご注文はWebサイトから24時間受け付けています。休業日にいただいたご注文・お問い合わせは、翌営業日から順に対応いたします。</p></section>';
     return $html;
 }
