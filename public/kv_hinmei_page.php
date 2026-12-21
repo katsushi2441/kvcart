@@ -85,7 +85,7 @@ function kv_hinmei_visible(): array
     $list = kv_hinmei_list();
     foreach (kv_hinmei_index() as $id => $a) {
         if (isset($list[(string)$id]) && !empty($list[(string)$id][2]) && (int)$a['n'] >= KV_HINMEI_MIN) {
-            $v[(int)$id] = ['name' => (string)$list[(string)$id][0], 'n' => (int)$a['n'], 'a' => $a];
+            $v[(int)$id] = ['name' => (string)$list[(string)$id][0], 'n' => (int)$a['n'], 'a' => $a, 'grp' => (string)($list[(string)$id][3] ?? '')];
         }
     }
     return $v;
@@ -230,14 +230,19 @@ function kv_page_hinmei_list(): void
 {
     $vis = kv_hinmei_visible();
     $shop = kv_shop('name');
-    $groups = [];
+    // 見出しは terms.txt の3列目（あれば）、無ければいちばん多い分類の名前。同じ名前は1つの見出しにまとめる
+    $groups = []; $cname = [];
     foreach ($vis as $id => $h) {
-        $cid = (int)(array_key_first($h['a']['cat']) ?? 0);
-        $groups[$cid][$id] = $h;
+        $g = $h['grp'];
+        if ($g === '') {
+            $cid = (int)(array_key_first($h['a']['cat']) ?? 0);
+            if (!isset($cname[$cid])) { $c = $cid ? kv_category($cid) : null; $cname[$cid] = $c ? (string)$c['name'] : 'そのほか'; }
+            $g = $cname[$cid];
+        }
+        $groups[$g][$id] = $h;
     }
-    $gname = [];
-    foreach (array_keys($groups) as $cid) { $c = $cid ? kv_category($cid) : null; $gname[$cid] = $c ? (string)$c['name'] : 'そのほか'; }
-    uksort($groups, static fn($x, $y) => count($groups[$y]) <=> count($groups[$x]) ?: strcmp($gname[$x], $gname[$y]));
+    $gname = array_combine(array_keys($groups), array_map('strval', array_keys($groups)));
+    uksort($groups, static fn($x, $y) => count($groups[$y]) <=> count($groups[$x]) ?: strcmp((string)$x, (string)$y));
     $total = count($vis);
     $title = '品名から探す｜業務用の機械・工具・計測器の品名一覧 ' . $total . '品名';
     $desc = $shop . 'の取扱商品を品名ごとにまとめた一覧です。ベルトグラインダー・コンターマシン・背圧弁・定量ポンプ・リングブロワなど' . $total . 'の品名から、メーカーをまたいで商品を探せます。';
