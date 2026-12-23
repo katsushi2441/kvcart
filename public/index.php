@@ -1330,6 +1330,10 @@ function kv_sitemap(int $part = 0): void
         $u[] = ['/mind/', '2026-12-15'];
         $u[] = ['/mind/help', '2026-12-15'];
         $u[] = ['/mind/giftcard', '2026-12-22'];   // X-Direct Kurage Mind ギフト券（kmind の inc/giftcard.php）
+        // 出版社（Kurage 出版）の紹介。URL は kmind の inc/press.json の slug から出す（2026-12-24・/mind/kurage-press）
+        if (is_file(__DIR__ . '/mind/inc/press.json') && is_array($pj = json_decode((string)file_get_contents(__DIR__ . '/mind/inc/press.json'), true)) && preg_match('#^[a-z0-9][a-z0-9-]{1,60}$#', (string)($pj['slug'] ?? ''))) {
+            $u[] = ['/mind/' . $pj['slug'], date('Y-m-d', (int)filemtime(__DIR__ . '/mind/inc/press.json'))];
+        }
         $u[] = ['/mind/llms.txt', '2026-12-16'];   // 2026-12-16 ユーザー指示「本番のサイトマップにも入れて」: AI 検索向けの要約
     }
     if (kv_guides()) {
