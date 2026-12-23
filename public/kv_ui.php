@@ -447,6 +447,25 @@ function kv_kappstore_panel(string $ref): string
          . '<p style="margin:0"><a class="btn" style="white-space:normal;max-width:100%" href="https://kappstore.exbridge.jp/' . $r . '">Kurage App Store で業務システムを見る</a></p></div>';
 }
 
+/**
+ * 業務システムの相談の欄（2026-12-23 ユーザー指示「exdirect.net からも相談への導線を強くして」）。X-Direct のときだけ出す。
+ * 商品やブログを見に来た人に、この店を運営しているのがシステム開発の会社で、店の受注・在庫・見積の仕組みも自社開発だと知らせて、
+ * exbridge.jp の相談（topic=consult）へつなぐ。$where は置いた場所（product / guide）で ref は consult-exdirect-<where>、$name は相談に渡す題名
+ */
+function kv_consult_box(string $where, string $name): string
+{
+    if (!kv_is_xdirect()) { return ''; }
+    $from = kv_origin() . strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?');
+    $u = 'https://exbridge.jp/contact.php?topic=consult&p=' . rawurlencode(mb_strimwidth($name, 0, 60, '', 'UTF-8'))
+       . '#ref=consult-exdirect-' . rawurlencode($where) . '&from=' . rawurlencode($from);   // ?ref= は Google が別URLとして拾うので # で付ける
+    return '<aside class="xb-consult" aria-label="業務システムの相談" style="box-sizing:border-box;margin:24px 0;padding:14px 16px;border:1px solid #bfe0cb;'
+         . 'border-radius:12px;background:#f2faf5;font-size:14px;line-height:1.75;color:#12202f;overflow-wrap:anywhere">'
+         . '<p style="margin:0 0 6px;font-weight:900;font-size:15px;color:#1f6b42">' . kv_e(kv_shop('name')) . 'は、名古屋のシステム開発会社・株式会社エクスブリッジが運営しています</p>'
+         . '<p style="margin:0">この通販サイトの受注・在庫・見積・メールの仕組みも、当社が自社で開発したシステムです。'
+         . '御社の受発注や在庫、見積の業務をシステムにしたい・AI で手間を減らしたいときは、そのままご相談ください。</p>'
+         . '<p style="margin:10px 0 0"><a class="btn" style="white-space:normal;max-width:100%;background:#2f8f5b;border-color:#2f8f5b" href="' . kv_e($u) . '">業務システムの相談をする</a></p></aside>';
+}
+
 function kv_header(): void
 {
     $q = kv_e($_GET['q'] ?? '');

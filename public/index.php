@@ -1091,6 +1091,7 @@ function kv_page_product(int $id): void
     echo '<h2>基本情報</h2><div class="scroll"><table class="t spec">';
     foreach ($rows as [$k, $v]) { if ($v !== '') { echo '<tr><th>' . $k . '</th><td>' . $v . '</td></tr>'; } }
     echo '</table></div>';
+    echo kv_consult_box('product', (string)$p['name']);   // 業務システムの相談（2026-12-23）。買う人の邪魔をしないよう、カートと基本情報の下
     if ($p['description']) {
         echo '<h2>商品説明</h2><div class="panel desc">' . kv_clean_desc((string)$p['description']) . '</div>';
         // 商品説明は AI で作っている（2026-11-19 ユーザー指示）。誤りがありうることと、メーカーの資料で確かめてほしいことを説明のすぐ下に

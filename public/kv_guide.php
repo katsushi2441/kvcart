@@ -14,6 +14,15 @@
 declare(strict_types=1);
 
 /** ガイドの種類の名前。 */
+/** 記事の本文の2つ目の h2 の前に業務システムの相談の欄を入れる（2026-12-23）。見出しが2つ未満なら何もしない（記事の終わりの欄だけになる） */
+function kv_guide_consult_mid(string $html, string $title): string
+{
+    $box = kv_consult_box('guide-mid', $title);
+    if ($box === '' || preg_match_all('/<h2[\s>]/i', $html, $m, PREG_OFFSET_CAPTURE) < 2) { return $html; }
+    $at = $m[0][1][1];
+    return substr($html, 0, $at) . $box . substr($html, $at);
+}
+
 function kv_guide_kind_label(string $kind): string
 {
     return $kind === 'parts' ? '機種別の交換部品' : ($kind === 'blog' ? 'X-Direct ブログ' : '選び方ガイド');
@@ -121,7 +130,7 @@ function kv_page_guide(string $slug): void
        . kv_e($d['title']) . '</nav><h1>' . kv_e($d['title']) . '</h1>'
        . ($blog && $date !== '' ? '<p class="src">' . kv_e(preg_replace('/^(\d{4})-(\d{2})-(\d{2})$/', '$1年$2月$3日', $date)) . '　' . kv_e(kv_shop('company')) . ' 小嶋</p>' : '')
        . (!empty($d['lead']) ? '<p class="lead">' . kv_e($d['lead']) . '</p>' : '')
-       . '<div class="panel desc guide">' . (string)($d['html'] ?? '') . '</div>' . kv_guide_ai_box($slug, $d);
+       . '<div class="panel desc guide">' . kv_guide_consult_mid((string)($d['html'] ?? ''), (string)($d['title'] ?? '')) . '</div>' . kv_guide_ai_box($slug, $d);
     if ($prods) {
         echo '<h2>' . ($blog ? 'この記事で紹介した商品' : kv_e(kv_shop('name')) . 'で扱っている機種') . '</h2><div class="grid">';
         foreach ($prods as $p) { kv_card($p); }
@@ -132,6 +141,7 @@ function kv_page_guide(string $slug): void
         foreach ($faq as $x) { echo '<h3>' . kv_e($x['q']) . '</h3><p>' . kv_e($x['a']) . '</p>'; }
         echo '</div>';
     }
+    echo kv_consult_box('guide', (string)($d['title'] ?? ''));   // 業務システムの相談（2026-12-23）
     $mk = [];
     foreach ((array)($d['related_makers'] ?? []) as $mid) { if ($m = kv_maker((int)$mid)) { $mk[] = $m; } }
     if ($mk) {
@@ -337,12 +347,13 @@ function kv_page_guide_blog(string $slug, array $d): void
        . '<a class="x" href="' . kv_e($xurl) . '" target="_blank" rel="noopener">Xで共有</a></div>'
        . '<div class="xbmbook">' . kv_guide_book_pick('guide-side-book') . '</div>'
        . ($ans ? '<section class="xbans"><div class="k">この記事の答え</div><h2>' . kv_e((string)$ans['q']) . '</h2><p>' . kv_e((string)$ans['a']) . '</p></section>' : '')
-       . '<div class="xbbody">' . (string)($d['html'] ?? '') . '</div>' . kv_guide_ai_box($slug, $d);
+       . '<div class="xbbody">' . kv_guide_consult_mid((string)($d['html'] ?? ''), (string)($d['title'] ?? '')) . '</div>' . kv_guide_ai_box($slug, $d);
     if ($prods) {
         echo '<h2 class="xbh2">この記事で紹介した商品</h2><div class="grid">';
         foreach ($prods as $p) { kv_card($p); }
         echo '</div>';
     }
+    echo kv_consult_box('guide', (string)($d['title'] ?? ''));   // 業務システムの相談（2026-12-23）
     $mk = [];
     foreach ((array)($d['related_makers'] ?? []) as $mid) { if ($m = kv_maker((int)$mid)) { $mk[] = $m; } }
     if ($mk) {
