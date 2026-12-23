@@ -12,12 +12,12 @@ function kv_session(): void
         // 保存先を kv_data/sessions（外から見えない）に分け、残す時間も同じ日数にする。
         $days = defined('KV_SESSION_DAYS') ? (int)KV_SESSION_DAYS : 365;
         $life = $days > 0 ? $days * 86400 : 0;
-        if ($life > 0) {
-            @ini_set('session.gc_maxlifetime', (string)$life);
-            $dir = (defined('KV_DATA') ? KV_DATA : __DIR__ . '/kv_data') . '/sessions';
-            if (!is_dir($dir)) { @mkdir($dir, 0700, true); }
-            if (is_dir($dir) && is_writable($dir)) { session_save_path($dir); }
-        }
+        if ($life > 0) { @ini_set('session.gc_maxlifetime', (string)$life); }
+        // 保存先はいつもこの店の kv_data/sessions（0日＝ブラウザを閉じるまででも、共有の保存先を使わない。
+        // 同じサーバーに別の店や別のアプリを置いても、セッションが混ざらない）
+        $dir = (defined('KV_DATA') ? KV_DATA : __DIR__ . '/kv_data') . '/sessions';
+        if (!is_dir($dir)) { @mkdir($dir, 0700, true); }
+        if (is_dir($dir) && is_writable($dir)) { session_save_path($dir); }
         session_set_cookie_params(['lifetime' => $life, 'path' => (defined('KV_BASE') && KV_BASE !== '') ? KV_BASE : '/',
                                    'httponly' => true, 'samesite' => 'Lax',
                                    'secure' => !empty($_SERVER['HTTPS'])]);
@@ -56,6 +56,20 @@ function kv_session_sweep(): void
         if (@unlink($p)) { $n++; }
     }
     closedir($h);
+}
+
+/**
+ * 管理画面に入った印。置いたフォルダ＋管理者のユーザー名とパスワードのハッシュから作る。
+ * パスワードを変えると、それまでのログイン（既定で365日続く）も切れる。
+ */
+function kv_admin_fp(): string
+{
+    $a = function_exists('kv_cfg') ? (kv_cfg()['admin'] ?? []) : [];
+    return hash('sha256', __DIR__ . "\0" . (string)($a['user'] ?? '') . "\0" . (string)($a['hash'] ?? ''));
+}
+function kv_is_admin(): bool
+{
+    return isset($_SESSION['kv_admin']) && is_string($_SESSION['kv_admin']) && hash_equals(kv_admin_fp(), $_SESSION['kv_admin']);
 }
 
 function kv_csrf(): string

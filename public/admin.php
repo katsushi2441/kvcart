@@ -82,7 +82,7 @@ function kv_admin_guard(): void
 {
     $cfg = kv_cfg()['admin'];
     if (!empty($_GET['logout'])) { unset($_SESSION['kv_admin']); header('Location: ?'); exit; }
-    if (!empty($_SESSION['kv_admin'])) { return; }
+    if (kv_is_admin()) { return; }
     $err = '';
     // 総当たり対策（2026-11-15）: 同じIPから15分に5回まちがえたら、15分は受け付けない
     $lockf = __DIR__ . '/kv_data/admin_login_fail.json';
@@ -99,7 +99,7 @@ function kv_admin_guard(): void
             $err = 'kv_config.php に管理パスワードが設定されていません。';
         } elseif (($_POST['user'] ?? '') === $cfg['user'] && password_verify((string)$_POST['pw'], $cfg['hash'])) {
             session_regenerate_id(true);
-            $_SESSION['kv_admin'] = true;
+            $_SESSION['kv_admin'] = kv_admin_fp();
             header('Location: ?');
             exit;
         } else {

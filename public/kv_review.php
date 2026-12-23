@@ -103,7 +103,7 @@ function kv_review_by_order(int $oid): array
 function kv_review_post(array $o, string $t): array
 {
     $pid = (int)($_POST['review_pid'] ?? 0);
-    if (!empty($_SESSION['kv_admin'])) { return ['pid' => $pid, 'err' => '管理画面にログインしている間は、評価を書けません。']; }
+    if (function_exists('kv_is_admin') && kv_is_admin()) { return ['pid' => $pid, 'err' => '管理画面にログインしている間は、評価を書けません。']; }
     if (!kv_csrf_ok()) { return ['pid' => $pid, 'err' => '画面の有効期限が切れました。もう一度入力してください。']; }
     if (!kv_review_order_ok($o)) { return ['pid' => $pid, 'err' => '評価は、商品を発送したあとのご注文で書けます。']; }
     $items = kv_review_order_products((int)$o['id']);
@@ -137,7 +137,7 @@ function kv_review_order_section(array $o, string $t, array $post = []): string
     $h = '<h2 id="review">商品の評価</h2><div class="panel">'
        . '<p class="src" style="margin-top:0">お届けした商品の使い心地を、ほかのお客様のために教えてください。いただいた評価は、店で内容を確かめてから商品ページに載せます。'
        . 'お名前・ご住所・お電話番号など、個人がわかることは書かないでください。</p>';
-    if (!empty($_SESSION['kv_admin'])) {
+    if (function_exists('kv_is_admin') && kv_is_admin()) {
         return $h . '<div class="note">管理画面にログインしている間は、評価を書けません（お客様だけが書けます）。</div></div>';
     }
     foreach ($items as $pid => $pname) {

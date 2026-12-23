@@ -26,7 +26,7 @@ function kv_ent_hosts(): array
 /** 店のページを開くたびに呼ぶ（出力より前）。外から来たときだけ入口を覚え直す */
 function kv_entry_touch(): void
 {
-    if (PHP_SAPI === 'cli' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || !empty($_SESSION['kv_admin'])) { return; }
+    if (PHP_SAPI === 'cli' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || (function_exists('kv_is_admin') && kv_is_admin())) { return; }
     $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
     if ($ua === '' || preg_match('/bot|crawl|spider|slurp|mediapartners|curl|wget|python|httpclient|scrapy|headless|phantom|selenium|playwright|puppeteer|facebookexternalhit|monitoring|uptime|Google-|Storebot|AdsBot|claude|anthropic|perplexity/i', $ua)) { return; }
     $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');

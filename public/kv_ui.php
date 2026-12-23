@@ -588,7 +588,7 @@ function kv_admin_head(string $title): void
        . '.admnav a:hover{background:#eef3f8}.admnav a.now{background:#1f6fa8;color:#fff;font-weight:700}'
        . 'body.adm .wrap{max-width:1320px}body.adm .panel{background:#fff}body.adm h1{font-size:22px;margin:6px 0 12px}body.adm .wrap:empty{display:none}</style>'
        . '</head><body class="adm"><div class="admbar"><div class="inner"><span class="ttl">管理画面<small>' . kv_e(kv_shop('name')) . '</small></span>'
-       . '<span class="sp"></span>' . (!empty($_SESSION['kv_admin']) ? '<a href="' . kv_e(kv_url('')) . '" target="_blank" rel="noopener">お店を見る ↗</a>'
+       . '<span class="sp"></span>' . ((function_exists('kv_is_admin') && kv_is_admin()) ? '<a href="' . kv_e(kv_url('')) . '" target="_blank" rel="noopener">お店を見る ↗</a>'
        . '<a href="?a=manual">運営マニュアル</a><a href="?logout=1">ログアウト</a>' : '') . '</div></div>';
 }
 

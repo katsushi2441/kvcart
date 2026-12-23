@@ -32,7 +32,7 @@ function kv_cart_set(array $c): void
 function kv_cart_event(string $kind, int $pid, int $qty, int $oid = 0): void
 {
     try {
-        if (!empty($_SESSION['kv_admin'])) { return; }
+        if (function_exists('kv_is_admin') && kv_is_admin()) { return; }
         $db = kv_db();
         $db->exec('CREATE TABLE IF NOT EXISTS cart_events (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, sid TEXT, kind TEXT, product_id INTEGER, qty INTEGER, order_id INTEGER, mobile INTEGER)');
         $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
