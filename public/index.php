@@ -476,6 +476,22 @@ function kv_maker_facts(int $id): array
 }
 
 /** メーカー名を略した呼び名（「製作所」「工業」などを外す）。変わらない・短すぎるときは ''（2026-11-30）。 */
+/**
+ * 一覧ページの冒頭の送料の文。メーカーに送料の文（maker_leadtime.json の "ship"）があり、そのページのメーカーが全部そうなら、その文を出す。
+ * 送料が数量とお届け先で変わる受注製作のメーカー（三佳テック）で「送料は原則無料」と出ていた（2026-12-25）。
+ */
+function kv_ship_lead(array $makerIds): string
+{
+    $texts = [];
+    foreach ($makerIds as $mid) {
+        $lt = function_exists('kv_maker_leadtime') ? kv_maker_leadtime($mid) : null;
+        $t = is_array($lt) ? trim((string)($lt['ship'] ?? '')) : '';
+        if ($t === '') { return 'メーカー・仕入先からの直送で、送料は原則無料です。'; }
+        $texts[$t] = 1;
+    }
+    return count($texts) === 1 ? 'メーカー・仕入先からの直送です。' . array_key_first($texts) : 'メーカー・仕入先からの直送で、送料は原則無料です。';
+}
+
 function kv_maker_alias(string $name): string
 {
     $a = preg_replace('/^(株式会社|有限会社)|(株式会社|有限会社|製作所|工業所|工業|産業|商会|商事|機械|工機|\(株\)|（株）|㈱)$/u', '', trim($name));
@@ -518,7 +534,7 @@ function kv_page_group(int $id, int $page): void
     $lead = $shop . 'では、' . $name . ($alias !== '' ? '（' . $alias . '）' : '') . 'の' . ($catText !== '' ? $catText . 'などの' : '') . '商品を' . number_format($r['total']) . '点取り扱っています。'
           . ($allAsk ? '価格と納期は、数量と送り先をお知らせいただければご案内します。'
                      : ($priceText !== '' ? '価格は' . $priceText . 'です。' : ''))
-          . 'メーカー・仕入先からの直送で、送料は原則無料です。';
+          . kv_ship_lead([$id]);
     // 題名はメーカー名＋取扱分類を先に、最後に「N点の通販」（2026-11-30。メーカー名の検索で7〜9位・クリックが少ない）
     $title = $name . ($catText !== '' ? ' ' . $catText : '') . ' ' . number_format($r['total']) . '点の通販'
            . ($page > 1 ? '・' . $page . 'ページ目' : '');
@@ -631,7 +647,7 @@ function kv_page_group_category(int $id, int $cid, int $page): void
     }
     $lead = $shop . 'では、' . $name . ($alias !== '' ? '（' . $alias . '）' : '') . 'の' . $cname . 'を' . number_format($r['total']) . '点取り扱っています。'
           . ($allAsk ? '価格と納期は、数量と送り先をお知らせいただければご案内します。' : ($priceText !== '' ? '価格は' . $priceText . 'です。' : ''))
-          . 'メーカー・仕入先からの直送で、送料は原則無料です。';
+          . kv_ship_lead([$id]);
     $title = $name . ' ' . $cname . ' ' . number_format($r['total']) . '点の通販' . ($page > 1 ? '・' . $page . 'ページ目' : '');
     $desc = mb_substr($lead . ($models ? '型番の例: ' . implode('、', $models) . '。' : ''), 0, 160);
     $path = '/' . $base . ($page > 1 ? '?p=' . $page : '');
@@ -736,7 +752,7 @@ function kv_page_category(int $id, int $page): void
     $lead = $shop . 'では、' . $name . 'を' . number_format($r['total']) . '点取り扱っています。'
           . ($mkText !== '' ? 'メーカーは' . $mkText . (count($fx['makers']) > 3 ? 'など' . count($fx['makers']) . '社' : '') . 'です。' : '')
           . ($priceText !== '' ? '価格は' . $priceText . 'です。' : '')
-          . 'メーカー・仕入先からの直送で、送料は原則無料です。';
+          . kv_ship_lead(array_map(fn($m) => (int)$m['id'], $fx['makers']));
     $title = $name . 'の通販' . ($mkText !== '' ? '（' . $mkText . '）' : '') . ' ' . number_format($r['total']) . '点'
            . ($page > 1 ? '・' . $page . 'ページ目' : '');
     $desc = mb_substr($lead, 0, 160);
