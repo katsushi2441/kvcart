@@ -1327,14 +1327,17 @@ function kv_sitemap(int $part = 0): void
     if (kv_is_xdirect() && is_dir(__DIR__ . '/mind')) {
         foreach (kv_mind_books() as $mb) { $u[] = ['/mind/' . $mb['slug'], $mb['lastmod']]; $u[] = ['/mind/' . $mb['slug'] . '/history', $mb['lastmod']]; if ($mb['invite_open']) { $u[] = ['/mind/invite/' . $mb['slug'], $mb['lastmod']]; } }
         // 2026-12-15: 一覧のトップ（/mind/）が載っていなかった。トップとご利用案内は SEO の直し（OGP・構造化データ・FAQ）の日
-        $u[] = ['/mind/', '2026-12-15'];
-        $u[] = ['/mind/help', '2026-12-15'];
-        $u[] = ['/mind/giftcard', '2026-12-22'];   // X-Direct Kurage Mind ギフト券（kmind の inc/giftcard.php）
+        // 2026-12-25: 日付を手で書いていて、直しても Google に「変わっていない」と伝わっていた。置いたファイルの日付と、いちばん新しい本の日付から出す
+        $mm = fn(string ...$f): string => date('Y-m-d', max(array_map(fn($x) => (int)@filemtime(__DIR__ . '/mind/inc/' . $x), $f) ?: [0]));
+        $mtop = max(array_merge([$mm('lib.php')], array_map(fn($b) => substr((string)$b['lastmod'], 0, 10), kv_mind_books())));
+        $u[] = ['/mind/', $mtop];
+        $u[] = ['/mind/help', $mm('lib.php', 'help.php')];
+        $u[] = ['/mind/giftcard', $mm('lib.php', 'giftcard.php')];   // X-Direct Kurage Mind ギフト券（kmind の inc/giftcard.php）
         // 出版社（Kurage 出版）の紹介。URL は kmind の inc/press.json の slug から出す（2026-12-24・/mind/kurage-press）
         if (is_file(__DIR__ . '/mind/inc/press.json') && is_array($pj = json_decode((string)file_get_contents(__DIR__ . '/mind/inc/press.json'), true)) && preg_match('#^[a-z0-9][a-z0-9-]{1,60}$#', (string)($pj['slug'] ?? ''))) {
             $u[] = ['/mind/' . $pj['slug'], date('Y-m-d', (int)filemtime(__DIR__ . '/mind/inc/press.json'))];
         }
-        $u[] = ['/mind/llms.txt', '2026-12-16'];   // 2026-12-16 ユーザー指示「本番のサイトマップにも入れて」: AI 検索向けの要約
+        $u[] = ['/mind/llms.txt', $mtop];   // 2026-12-16 ユーザー指示「本番のサイトマップにも入れて」: AI 検索向けの要約
     }
     if (kv_guides()) {
         $u[] = ['/guide', max(array_map(fn($d) => (string)($d['checked_at'] ?? '2026-11-19'), kv_guides()))];
