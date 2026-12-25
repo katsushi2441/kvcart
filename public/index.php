@@ -959,7 +959,7 @@ function kv_page_product(int $id): void
     ]];
     if ($preview) { header('X-Robots-Tag: noindex, nofollow'); }
     kv_head(kv_product_title($p), $desc, '/product/' . $id,
-            ['og_type' => 'product', 'image' => $p['image_url'], 'jsonld' => $graph, 'noindex' => $preview]);
+            ['og_type' => 'product', 'image' => kv_product_og((string)$p['image_url']), 'jsonld' => $graph, 'noindex' => $preview]);
     if ($preview) {
         echo '<div class="wrap"><div class="alert" style="margin:12px 0;font-weight:700">これは公開前の確認用ページです（まだ公開していません。検索エンジンにも出ません）。'
            . 'ご確認いただいたあとに公開します。</div></div>';

@@ -29,6 +29,15 @@ function kv_clean_desc(string $html): string
     return str_replace(['【代引可】', '【代引不可】'], '', $html);
 }
 
+/** 商品ページの OGP の画像。紙の本（<slug>_paper_cover.jpg は縦長）は、横長の <slug>_paper_ogp.jpg があればそれを使う
+ *  （2026-12-25 ユーザー指示「紙の本のOGPも横長にして」。画像は scripts/make_paperbook_ogp.py が作る）。無ければ今までどおり商品の写真 */
+function kv_product_og(string $image): string
+{
+    if (!preg_match('#([a-z0-9-]+)_paper_cover\.jpg$#', $image, $m)) { return $image; }
+    $og = 'img/' . $m[1] . '_paper_ogp.jpg';
+    return is_file(__DIR__ . '/' . $og) ? $og : $image;
+}
+
 function kv_head(string $title, string $desc = '', string $path = '/', array $extra = []): void
 {
     // 管理画面（admin.php は KV_ADMIN を定義する）は、お店の見た目を使わない（2026-11-17 ユーザー指示
