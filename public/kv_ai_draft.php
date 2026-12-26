@@ -232,10 +232,10 @@ function kv_aid_make(array $p, array $in, ?string $imgPath): array
 function kv_aid_can_save(string $text, string $src, bool $confirmed, bool $keepRisky): array
 {
     if (trim($text) === '') { return [false, [], '説明文が空です。']; }
-    if (!$confirmed) { return [false, [], '「読んで確かめた」に印を付けてから保存してください。']; }
+    if (!$confirmed) { return [false, [], '「読んで、実物・入力と見比べて確かめた」に印を付けてから保存してください。']; }
     $flags = array_values(array_filter(kv_aid_check($text, $src), fn($f) => in_array($f[0], ['risky', 'url', 'html'], true)));
     $risky = array_filter($flags, fn($f) => $f[0] === 'risky');
-    if ($risky && !$keepRisky) { return [false, $flags, '言い切りの言葉が残っています。直すか、根拠（調査の結果など）を確かめたうえで「根拠を確かめて残す」に印を付けてください。']; }
+    if ($risky && !$keepRisky) { return [false, $flags, '言い切りの言葉が残っています。直すか、根拠（調査の結果など）を確かめたうえで「言い切りの言葉は、根拠（調査の結果など）を確かめて残す」に印を付けてください。']; }
     return [true, $flags, ''];
 }
 
