@@ -30,6 +30,7 @@ require __DIR__ . '/kv_admin_ops.php';
 require __DIR__ . '/kv_admin_stock.php';   // 在庫管理   // お問い合わせ受付一覧・ブラックリスト・帳票
 require __DIR__ . '/kv_purchase.php';   // 仕入先への発注書（2026-11-18）
 require __DIR__ . '/kv_pages.php';   // 運営マニュアルを管理画面の中で出すため
+if (is_file(__DIR__ . '/kv_ai_draft.php')) { require __DIR__ . '/kv_ai_draft.php'; }   // 商品の説明文の下書きを AI が作る（2026-12-27・既定は切。admin.php だけ置いても止まらないように）
 
 kv_session();
 kv_admin_guard();
@@ -63,6 +64,7 @@ switch ($act) {
     // 商品・メーカー・カテゴリ・顧客・売上（kv_admin_catalog.php・2026-11-17）
     case 'products':   kv_admin_products(); break;
     case 'product':    kv_admin_product(); break;
+    case 'aidraft':    if (function_exists('kv_admin_aidraft')) { kv_admin_aidraft(); } else { kv_admin_orders(); } break;   // 説明文の下書き（kv_ai_draft.php）
     case 'price':      kv_admin_price(); break;
     case 'pimport':    kv_admin_pimport(); break;
     case 'plog':       kv_admin_plog(); break;

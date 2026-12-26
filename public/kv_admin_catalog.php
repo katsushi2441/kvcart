@@ -403,7 +403,8 @@ function kv_admin_product(): void
            . '<textarea class="in" name="opt_values[' . $i . ']" rows="3" placeholder="選べる値を1行に1つ（例：100V）" style="flex:1;min-width:200px">' . kv_e(implode("\n", $o['values'])) . '</textarea></div>';
     }
     echo '</td></tr>'
-       . '<tr><th>商品説明（HTML）</th><td><textarea class="in" name="description" rows="10">' . kv_e($p['description']) . '</textarea></td></tr>'
+       . '<tr><th>商品説明（HTML）</th><td><textarea class="in" name="description" rows="10">' . kv_e($p['description']) . '</textarea>'
+       . ($id && function_exists('kv_aid_on') && kv_aid_on() ? '<div class="src"><a href="?a=aidraft&id=' . $id . '">説明文の下書きを AI で作る</a>（写真と採寸・素材などから。保存するまで商品ページは変わりません）</div>' : '') . '</td></tr>'
        . '</table><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" name="do" value="save" type="submit">' . ($id ? '保存する' : '登録する') . '</button>';
     if ($id) {
         echo '<button class="btn gray" name="do" value="copy" type="submit">この内容で別の商品として登録（複製）</button>'

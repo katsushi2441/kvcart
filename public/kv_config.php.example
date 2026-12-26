@@ -65,3 +65,15 @@ $KV_ADMIN = [
     'user' => 'admin',
     'hash' => '',   // 例: password_hash('ここにパスワード', PASSWORD_DEFAULT) の出力
 ];
+
+// ---- 商品の説明文の下書きを AI が作る（管理画面 ?a=aidraft・既定は切） ----
+// 写真と、採寸・素材などの入力から、AI が商品説明の下書きを作る。人が読んで直して保存するまで商品ページは変わらない。
+// 写真と入力は、ここに書いた AI の会社へ送られる。使う AI の会社の説明どおりに URL・鍵・モデルの名前を書く（OpenAI 互換の API）。
+// define('KV_AI_DRAFT', true);
+// define('KV_AI_API_BASE', 'https://api.openai.com/v1');   // 社内の Ollama なら 'http://<サーバー>:11434/v1'
+// define('KV_AI_API_KEY', '');
+// define('KV_AI_MODEL', '');                                // 写真を読めるモデルを選ぶ
+// define('KV_AI_VISION', true);                             // 写真を読めないモデルなら false（入力の文だけで作る）
+// define('KV_AI_JSON_MODE', true);                          // response_format を受け付けない AI なら false
+// define('KV_AI_EXTRA_PARAMS', ['reasoning_effort' => 'none']);   // 考える型のモデル（gemma4 など）で答えが空になるとき
+// define('KV_AI_DAY_MAX', 30);                              // 1日に下書きを作れる回数（店全体）。上限に達したら AI を呼ばない
