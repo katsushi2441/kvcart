@@ -472,7 +472,7 @@ function kv_consult_box(string $where, string $name): string
          . '<p style="margin:0 0 6px;font-weight:900;font-size:15px;color:#1f6b42">' . kv_e(kv_shop('name')) . 'は、名古屋のシステム開発会社・株式会社エクスブリッジが運営しています</p>'
          . '<p style="margin:0">この通販サイトの受注・在庫・見積・メールの仕組みも、当社が自社で開発したシステムです。'
          . '御社の受発注や在庫、見積の業務をシステムにしたい・AI で手間を減らしたいときは、そのままご相談ください。</p>'
-         . '<p style="margin:10px 0 0"><a class="btn" style="white-space:normal;max-width:100%;background:#2f8f5b;border-color:#2f8f5b" href="' . kv_e($u) . '">業務システムの相談をする</a></p></aside>';
+         . '<p style="margin:10px 0 0"><a class="btn" style="white-space:normal;max-width:100%;background:#2f8f5b;border-color:#2f8f5b;color:#fff" href="' . kv_e($u) . '">業務システムの相談をする</a></p></aside>';
 }
 
 function kv_header(): void
