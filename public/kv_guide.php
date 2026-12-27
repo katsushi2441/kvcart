@@ -274,7 +274,7 @@ function kv_guide_book_pick(string $ref): string
 function kv_guide_blog_author(): string
 {
     return '<div class="xbside"><div class="xbme"><img src="https://kurage.exbridge.jp/images/bittensorman.webp" width="64" height="64" alt="小嶋 篤"><div><small>書いている人</small><b>小嶋 篤</b><small>' . kv_e(kv_shop('company')) . ' 代表取締役</small></div></div>'
-         . '<p>名古屋で、工具・機械・厨房機器の通販 ' . kv_e(kv_shop('name')) . ' を運営しています。メーカー・仕入先から直送する新品の正規品を、AIで運営する自社のシステムで扱っています。このブログでは、取り扱っているメーカーの話や、業務用の機械の選び方を書いています。</p>'
+         . '<p>名古屋で、工具・機械・厨房機器の通販 ' . kv_e(kv_shop('name')) . ' を運営しています。メーカー・仕入先から直送する新品の正規品を、AIで運営する自社のシステムで扱っています。AIだけが仕事する会社で、株式上場を目指しています。このブログでは、取り扱っているメーカーの話や、業務用の機械の選び方を書いています。</p>'
          . '<a class="l" href="' . kv_url('why-low-price') . '">' . kv_e(kv_shop('name')) . 'が安くできる理由<span>→</span></a>'
          . '<a class="l" href="' . kv_url('makers') . '">メーカーから商品を探す<span>→</span></a>'
          . '<a class="l" href="' . kv_url('contact') . '">型番が分からないときは相談<span>→</span></a>'
