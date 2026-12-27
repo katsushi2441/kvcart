@@ -71,7 +71,7 @@ function kv_page_guide_index(): void
              'datePublished' => (string)($d['date'] ?? ''), 'image' => (string)($d['image'] ?? '')], array_keys(array_slice($blogs, 0, 30, true)), array_slice($blogs, 0, 30, true)))],
         ['@type' => 'BreadcrumbList', 'itemListElement' => [['@type' => 'ListItem', 'position' => 1, 'name' => 'トップ', 'item' => $o . '/'],
             ['@type' => 'ListItem', 'position' => 2, 'name' => 'X-Direct ブログ']]]]];
-    kv_head('X-Direct ブログ｜取り扱いメーカーの実績と、業務用の機械の選び方', '工具・機械・厨房機器の通販 X-Direct のブログです。取り扱っているメーカーの知られざる実績（はやぶさの電池・国際宇宙ステーション・省エネ大賞など）や、業務用の機械の選び方、計測機器の選び方、UPS など機種ごとの交換部品をまとめています。', '/guide',
+    kv_head('X-Direct ブログ｜取り扱いメーカーの実績と、業務用の機械の選び方', 'AIだけが仕事する会社で、株式上場を目指す、工具・機械・厨房機器の通販 X-Direct のブログです。取り扱っているメーカーの知られざる実績（はやぶさの電池・国際宇宙ステーション・省エネ大賞など）や、業務用の機械の選び方、計測機器の選び方、UPS など機種ごとの交換部品をまとめています。', '/guide',
         ['jsonld' => $ld, 'image' => $blogs ? (string)(reset($blogs)['image'] ?? '') : '']);
     echo kv_guide_blog_css() . '<div class="wrap">' . kv_guide_blog_index_html($blogs);
     foreach (['blog', 'guide', 'parts'] as $kind) {
@@ -296,7 +296,7 @@ function kv_guide_blog_index_html(array $blogs): string
 {
     $h = '<nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › X-Direct ブログ</nav>'
        . '<div class="xbtop"><div><div class="xbh"><div class="k">X-Direct ブログ ・ ' . kv_e(kv_shop('company')) . '（名古屋）</div>'
-       . '<h1>X-Direct ブログ</h1><p>取り扱っているメーカーの知られざる実績や、業務用の機械の選び方を書いています。現在 <b>' . count($blogs) . '本</b>。'
+       . '<h1>X-Direct ブログ</h1><p class="sub" style="font-size:19px;font-weight:800;line-height:1.5;margin:0 0 10px">AIだけが仕事する会社で、株式上場を目指す</p><p>取り扱っているメーカーの知られざる実績や、業務用の機械の選び方を書いています。現在 <b>' . count($blogs) . '本</b>。'
        . '品目ごとの選び方は<a href="#guide">選び方ガイド</a>、UPS などの交換用バッテリーは<a href="#parts">機種別の交換部品</a>へ。</p></div>'
        . '<input class="xbsearch" id="xbq" type="search" placeholder="キーワードで記事を探す（例：はやぶさ、高圧洗浄機、インバーター）" aria-label="記事を探す">'
        . '<div class="xbchips" id="xbcat"><button type="button" class="on" data-c="">すべて</button>';
