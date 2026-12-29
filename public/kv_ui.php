@@ -365,6 +365,7 @@ function kv_mind_books(): array
         foreach ($q as $r) {
             $c[] = ['slug' => (string)$r['slug'], 'title' => (string)$r['title'], 'subtitle' => (string)($r['subtitle'] ?? ''),
                     'description' => (string)$r['description'], 'lastmod' => min(date('Y-m-d'), substr((string)($r['pub'] ?: $r['created_at']), 0, 10)),   // 2026-12-20: 版の公開日が 9999-12-31 の本（mind-vision）でサイトマップの日付が 9999 になっていた。未来の日付は今日に抑える
+                    'pagemod' => max(min(date('Y-m-d'), substr((string)($r['pub'] ?: $r['created_at']), 0, 10)), date('Y-m-d', (int)@filemtime(__DIR__ . '/mind/inc/books/' . $r['slug'] . '.json'))),   // 2026-12-30: 紹介ページだけの更新日。題名・説明・FAQ（inc/books/<slug>.json）を直しても版の日付のままで、Google に伝わっていなかった
                     'invite_open' => (int)($r['invite_open'] ?? 1) === 1];   // 招待を閉じた本は /mind/invite/ を載せない（404 になる）
         }
     } catch (Throwable $e) { $c = []; }
