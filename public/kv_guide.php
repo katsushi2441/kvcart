@@ -141,7 +141,7 @@ function kv_page_guide(string $slug): void
        . kv_e($d['title']) . '</nav><h1>' . kv_e($d['title']) . '</h1>'
        . ($blog && $date !== '' ? '<p class="src">' . kv_e(preg_replace('/^(\d{4})-(\d{2})-(\d{2})$/', '$1年$2月$3日', $date)) . '　' . kv_e(kv_shop('company')) . ' 小嶋</p>' : '')
        . (!empty($d['lead']) ? '<p class="lead">' . kv_e($d['lead']) . '</p>' : '')
-       . '<div class="panel desc guide">' . kv_guide_consult_mid((string)($d['html'] ?? ''), (string)($d['title'] ?? '')) . '</div>' . kv_guide_ai_box($slug, $d);
+       . '<div class="panel desc guide">' . kv_guide_consult_mid((string)($d['html'] ?? ''), (string)($d['title'] ?? '')) . kv_guide_book_line($d) . '</div>' . kv_guide_ai_box($slug, $d);
     if ($prods) {
         echo '<h2>' . ($blog ? 'この記事で紹介した商品' : kv_e(kv_shop('name')) . 'で扱っている機種') . '</h2><div class="grid">';
         foreach ($prods as $p) { kv_card($p); }
@@ -274,22 +274,62 @@ function kv_guide_blog_css(): string
 }
 
 /** おすすめ書籍（2026-12-16 ユーザー指示「exdirect.net/guide/ にも同じようにおすすめ書籍を載せて」。vibeblog の右の欄と同じ）。 */
-function kv_guide_book_pick(string $ref): string
+function kv_guide_book_pick(string $ref, ?array $d = null): string
 {
+    $b = $d ? kv_guide_book_of($d) : null;
+    if ($b) {
+        return '<div class="xbbook"><span class="k">おすすめ書籍</span>' . ($b['subject'] !== '' ? '<p class="bp" style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#475569">' . kv_e($b['subject']) . '</p>' : '')
+             . '<a class="bk" href="https://www.exdirect.net/mind/' . kv_e($b['slug']) . '#ref=' . kv_e($ref . '-' . $b['slug']) . '">'
+             . '<img src="https://www.exdirect.net/mind/pub/' . kv_e($b['slug']) . '/cover.jpg" width="960" height="1536" alt="' . kv_e('電子書籍『' . $b['title'] . '』の表紙') . '" loading="lazy">'
+             . '<span class="bb"><b>' . kv_e($b['title']) . '</b>' . ($b['feature'] !== '' ? '<span class="bp">' . kv_e($b['feature']) . '</span>' : '') . '<span class="bl">本のページを見る →</span></span></a></div>';
+    }
     return '<div class="xbbook"><span class="k">おすすめ書籍</span><a class="bk" href="https://www.exdirect.net/mind/ai-kiban#ref=' . kv_e($ref) . '">'
          . '<img src="https://www.exdirect.net/mind/pub/ai-kiban/cover.jpg" width="960" height="1536" alt="電子書籍『AIシステム基盤の作り方』の表紙" loading="lazy">'
          . '<span class="bb"><b>AIシステム基盤の作り方</b><span class="bp">AIが受注・メール・会計などの業務システムを直接操作できる土台の作り方を、当社の実例で書いた電子書籍です。</span><span class="bl">本のページを見る →</span></span></a></div>';
 }
 
+/**
+ * 記事の本（2026-12-30。全記事が『AIシステム基盤』のままだった。vibeblog の build-vibeblog.ts の bookOf と同じ決まり）。
+ * 記事の JSON に "book"（本の slug）があればその本、無ければ本文でいちばん多く紹介している本（同じ数なら先に出た本）。公開の本だけ。無ければ null（欄は既定の本）。
+ */
+function kv_guide_book_of(array $d): ?array
+{
+    $pub = [];
+    foreach (kv_mind_books() as $m) { $pub[$m['slug']] = $m; }
+    $s = (string)($d['book'] ?? '');
+    if (!isset($pub[$s])) {
+        preg_match_all('~(?:exdirect\.net|href=")/mind/([a-z0-9-]+)~', (string)($d['html'] ?? ''), $m);
+        $n = [];
+        foreach ($m[1] as $x) { if (isset($pub[$x]) && !in_array($x, ['ai-kiban', 'mind-vision'], true)) { $n[$x] = ($n[$x] ?? 0) + 1; } }
+        if (!$n) { return null; }
+        $s = (string)array_search(max($n), $n, true);
+    }
+    $j = json_decode((string)@file_get_contents(__DIR__ . '/mind/inc/books/' . $s . '.json'), true) ?: [];
+    $sj = $j['subject'] ?? null;
+    $names = is_array($sj) ? implode('・', array_map(fn($x) => $x . 'さん', (array)($sj['names'] ?? []))) : '';
+    // 実在の方の本の一文は kmind の mind_subject_short_text と同じ文
+    $subj = $names === '' ? '' : (!empty($sj['consent']) ? '※ この本は、' . $names . 'の了承をいただいて出版しています。'
+        : '※ この本は、' . $names . 'の公開された発信をもとに、Kurage 出版の責任で書いたもので、ご本人の公認や監修を受けたものではありません。');
+    return ['slug' => $s, 'title' => $pub[$s]['title'], 'feature' => (string)($j['feature']['title'] ?? ''), 'seo' => (string)($j['seo']['title'] ?? ''), 'subject' => $subj];
+}
+
+/** 本文の最後に、本のページへの文字のリンクを1行。本文に同じ本のリンクがあれば出さない */
+function kv_guide_book_line(array $d): string
+{
+    $b = kv_guide_book_of($d);
+    if (!$b || preg_match('~/mind/' . preg_quote($b['slug'], '~') . '(?![a-z0-9-])~', (string)($d['html'] ?? ''))) { return ''; }
+    return ($b['subject'] !== '' ? '<p>' . kv_e($b['subject']) . '</p>' : '') . '<p>この話題の電子書籍：<a href="https://www.exdirect.net/mind/' . kv_e($b['slug']) . '#ref=guide-body-book-' . kv_e($b['slug']) . '">' . kv_e($b['seo'] !== '' ? $b['seo'] : $b['title']) . '</a></p>';
+}
+
 /** 書いた人の欄（一覧・記事の右）。 */
-function kv_guide_blog_author(): string
+function kv_guide_blog_author(?array $d = null): string
 {
     return '<div class="xbside"><div class="xbme"><img src="https://kurage.exbridge.jp/images/bittensorman.webp" width="64" height="64" alt="小嶋 篤"><div><small>書いている人</small><b>小嶋 篤</b><small>' . kv_e(kv_shop('company')) . ' 代表取締役</small></div></div>'
          . '<p>名古屋で、工具・機械・厨房機器の通販 ' . kv_e(kv_shop('name')) . ' を運営しています。メーカー・仕入先から直送する新品の正規品を、AIで運営する自社のシステムで扱っています。AIだけが仕事する会社で、もう一度、株式上場を目指しています。このブログでは、取り扱っているメーカーの話や、業務用の機械の選び方を書いています。</p>'
          . '<a class="l" href="' . kv_url('why-low-price') . '">' . kv_e(kv_shop('name')) . 'が安くできる理由<span>→</span></a>'
          . '<a class="l" href="' . kv_url('makers') . '">メーカーから商品を探す<span>→</span></a>'
          . '<a class="l" href="' . kv_url('contact') . '">型番が分からないときは相談<span>→</span></a>'
-         . kv_guide_book_pick('guide-side-book') . '</div>';
+         . kv_guide_book_pick('guide-side-book', $d) . '</div>';
 }
 
 /** カード1枚。 */
@@ -357,9 +397,9 @@ function kv_page_guide_blog(string $slug, array $d): void
        . ($desc !== '' ? '<div class="xbdesc">' . kv_e($desc) . '</div>' : '')
        . '<div class="xbshare"><button type="button" data-copy="' . kv_e($copy) . '" onclick="var b=this,t=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent=\'コピーしました\'},function(){var a=document.createElement(\'textarea\');a.value=t;document.body.appendChild(a);a.select();document.execCommand(\'copy\');a.remove();b.textContent=\'コピーしました\'})">タイトルとURLをコピー</button>'
        . '<a class="x" href="' . kv_e($xurl) . '" target="_blank" rel="noopener">Xで共有</a></div>'
-       . '<div class="xbmbook">' . kv_guide_book_pick('guide-side-book') . '</div>'
+       . '<div class="xbmbook">' . kv_guide_book_pick('guide-side-book', $d) . '</div>'
        . ($ans ? '<section class="xbans"><div class="k">この記事の答え</div><h2>' . kv_e((string)$ans['q']) . '</h2><p>' . kv_e((string)$ans['a']) . '</p></section>' : '')
-       . '<div class="xbbody">' . kv_guide_consult_mid((string)($d['html'] ?? ''), (string)($d['title'] ?? '')) . '</div>' . kv_guide_ai_box($slug, $d);
+       . '<div class="xbbody">' . kv_guide_consult_mid((string)($d['html'] ?? ''), (string)($d['title'] ?? '')) . kv_guide_book_line($d) . '</div>' . kv_guide_ai_box($slug, $d);
     if ($prods) {
         echo '<h2 class="xbh2">この記事で紹介した商品</h2><div class="grid">';
         foreach ($prods as $p) { kv_card($p); }
@@ -380,7 +420,7 @@ function kv_page_guide_blog(string $slug, array $d): void
         foreach (array_slice($all, 0, 6, true) as $s => $x) { echo kv_guide_blog_card((string)$s, $x); }
         echo '</div><p style="margin-top:14px"><a class="btn" href="' . kv_url('guide') . '">X-Direct ブログの記事一覧</a></p>';
     }
-    echo '</article><aside>' . kv_guide_blog_author();
+    echo '</article><aside>' . kv_guide_blog_author($d);
     $recent = array_slice(kv_guide_blogs(), 0, 6, true);
     echo '<div class="xbside" style="margin-top:14px"><b>新しい記事</b><ul>';
     foreach ($recent as $s => $x) { echo '<li><a href="' . kv_url('guide/' . $s) . '">' . kv_e(mb_strimwidth((string)$x['title'], 0, 64, '…')) . '</a></li>'; }
