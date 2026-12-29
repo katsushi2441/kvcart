@@ -23,6 +23,16 @@ function kv_guide_consult_mid(string $html, string $title): string
     return substr($html, 0, $at) . $box . substr($html, $at);
 }
 
+/**
+ * 検索結果に出す題名と説明（2026-12-30）。記事の JSON に "seo_title"・"seo_desc" があればそれを、無ければ title・desc を使う。
+ * 本文の見出し（h1）と一覧の題名は title のまま。表示が多いのに押されない記事の題名を、本文を変えずに検索の言葉に合わせるため。
+ */
+function kv_guide_seo(array $d): array
+{
+    return [(string)(($d['seo_title'] ?? '') !== '' ? $d['seo_title'] : ($d['title'] ?? '')),
+            (string)(($d['seo_desc'] ?? '') !== '' ? $d['seo_desc'] : ($d['desc'] ?? ''))];
+}
+
 function kv_guide_kind_label(string $kind): string
 {
     return $kind === 'parts' ? '機種別の交換部品' : ($kind === 'blog' ? 'X-Direct ブログ' : '選び方ガイド');
@@ -125,7 +135,8 @@ function kv_page_guide(string $slug): void
             $prods, array_keys($prods))] : null,
     ]))];
     array_walk($graph['@graph'], function (&$n) { $n = array_filter($n, fn($v) => $v !== null); });
-    kv_head((string)$d['title'], (string)($d['desc'] ?? ''), $path, ['jsonld' => $graph, 'image' => (string)($d['image'] ?? ''), 'og_type' => $blog ? 'article' : 'website']);
+    [$st, $sd] = kv_guide_seo($d);
+    kv_head($st, $sd, $path, ['jsonld' => $graph, 'image' => (string)($d['image'] ?? ''), 'og_type' => $blog ? 'article' : 'website']);
     echo '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › <a href="' . kv_url('guide') . '">' . kv_e(kv_guide_kind_label((string)($d['kind'] ?? 'guide'))) . '</a> › '
        . kv_e($d['title']) . '</nav><h1>' . kv_e($d['title']) . '</h1>'
        . ($blog && $date !== '' ? '<p class="src">' . kv_e(preg_replace('/^(\d{4})-(\d{2})-(\d{2})$/', '$1年$2月$3日', $date)) . '　' . kv_e(kv_shop('company')) . ' 小嶋</p>' : '')
@@ -332,7 +343,8 @@ function kv_page_guide_blog(string $slug, array $d): void
             ['@type' => 'ListItem', 'position' => 3, 'name' => $title]]],
         $ans ? ['@type' => 'FAQPage', 'mainEntity' => [['@type' => 'Question', 'name' => (string)$ans['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => (string)$ans['a']]]]] : null,
     ]))];
-    kv_head($title, $desc, $path, ['jsonld' => $graph, 'image' => $img, 'og_type' => 'article']);
+    [$st, $sd] = kv_guide_seo($d);
+    kv_head($st, $sd, $path, ['jsonld' => $graph, 'image' => $img, 'og_type' => 'article']);
     $copy = $title . "\n" . mb_substr($desc, 0, 80) . (mb_strlen($desc) > 80 ? '…' : '') . "\n" . $url;
     $xurl = 'https://x.com/intent/post?text=' . rawurlencode('【X-Direct ブログ】' . $title) . '&url=' . rawurlencode($url);
     echo kv_guide_blog_css() . '<div class="wrap"><nav class="crumb"><a href="' . kv_url('') . '">トップ</a> › <a href="' . kv_url('guide') . '">X-Direct ブログ</a> › ' . kv_e(mb_strimwidth($title, 0, 60, '…')) . '</nav>'
