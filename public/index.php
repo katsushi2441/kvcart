@@ -1349,6 +1349,7 @@ function kv_sitemap(int $part = 0): void
         $u[] = ['/mind/', $mtop];
         $u[] = ['/mind/help', $mm('lib.php', 'help.php')];
         $u[] = ['/mind/giftcard', $mm('lib.php', 'giftcard.php')];   // X-Direct Kurage Mind ギフト券（kmind の inc/giftcard.php）
+        if (is_file(__DIR__ . '/mind/inc/ondemand.php')) { $u[] = ['/mind/ondemand', $mm('ondemand.php')]; }   // Kurage Mind On Demand（kmind の inc/ondemand.php・2026-12-30）
         // 出版社（Kurage 出版）の紹介。URL は kmind の inc/press.json の slug から出す（2026-12-24・/mind/kurage-press）
         if (is_file(__DIR__ . '/mind/inc/press.json') && is_array($pj = json_decode((string)file_get_contents(__DIR__ . '/mind/inc/press.json'), true)) && preg_match('#^[a-z0-9][a-z0-9-]{1,60}$#', (string)($pj['slug'] ?? ''))) {
             $u[] = ['/mind/' . $pj['slug'], date('Y-m-d', (int)filemtime(__DIR__ . '/mind/inc/press.json'))];
