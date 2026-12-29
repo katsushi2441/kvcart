@@ -721,7 +721,8 @@ function kv_footer(): void
        . (function_exists('kv_guides') && kv_guides() ? ' ・ <a href="' . kv_url('guide') . '">ブログ・選び方ガイド</a>' : '')
        . (kv_is_xdirect() ? ' ・ <a href="' . kv_url('supplier') . '">商材募集（メーカー・問屋さまへ）</a>'
                           . ' ・ <a href="' . kv_url('why-low-price') . '">Amazon・楽天より安くできる理由</a>'
-                          . (function_exists('kv_systems') && kv_systems() ? ' ・ <a href="' . kv_url('business-systems') . '">業務システム（買い切り）</a>' : '') : '') . '</p>'
+                          . (function_exists('kv_systems') && kv_systems() ? ' ・ <a href="' . kv_url('business-systems') . '">業務システム（買い切り）</a>' : '')
+                          . ' ・ <a href="/business/">非エンジニアのAI活用（頼み方・よくある疑問・在宅の仕事）</a>' : '') . '</p>'
        . kv_exb_about()
        . '<p>&copy; ' . date('Y') . ' ' . kv_e(kv_shop('company')) . '</p>'
        . ((($_SERVER['HTTP_HOST'] ?? '') === 'exbridge.jp') ? '<p style="font-size:13px">この店は Kurage Vibe-Cart のデモです。<a href="https://kappstore.exbridge.jp/app.php?id=754c7ddb5f1c8f26&amp;ref=exdirect" target="_blank" rel="noopener">PHPだけで動くECをオンプレミスで（商品ページ）</a></p>' : '')
