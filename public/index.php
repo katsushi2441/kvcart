@@ -1358,6 +1358,14 @@ function kv_sitemap(int $part = 0): void
         if (is_file(__DIR__ . '/mind/inc/series.json') && is_array($sj = json_decode((string)file_get_contents(__DIR__ . '/mind/inc/series.json'), true)) && preg_match('#^[a-z0-9][a-z0-9-]{1,60}$#', (string)($sj['slug'] ?? ''))) {
             $u[] = ['/mind/' . $sj['slug'], max($mtop, date('Y-m-d', (int)filemtime(__DIR__ . '/mind/inc/series.json')))];
         }
+        // 電子書籍の分類のページ（kmind の inc/categories.json・2027-01-02・/mind/category と /mind/category/<slug>）
+        if (is_file(__DIR__ . '/mind/inc/categories.json') && is_array($cj = json_decode((string)file_get_contents(__DIR__ . '/mind/inc/categories.json'), true))) {
+            $cday = max($mtop, $mm('categories.json', 'category.php')); $cpub = array_column(kv_mind_books(), 'slug');
+            $u[] = ['/mind/category', $cday];
+            foreach ($cj['categories'] ?? [] as $ck) {
+                if (preg_match('#^[a-z0-9][a-z0-9-]{1,40}$#', (string)($ck['slug'] ?? '')) && array_intersect(array_merge(...array_column($ck['groups'] ?? [], 'items')), $cpub)) { $u[] = ['/mind/category/' . $ck['slug'], $cday]; }
+            }
+        }
         $u[] = ['/mind/llms.txt', $mtop];   // 2026-12-16 ユーザー指示「本番のサイトマップにも入れて」: AI 検索向けの要約
     }
     if (kv_guides()) {
